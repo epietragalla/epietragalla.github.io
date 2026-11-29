@@ -1,0 +1,2038 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Grimório Encantado • Design System — Faz de Conta RPG</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300;400;500;600;700&family=MedievalSharp&family=VT323&display=swap" rel="stylesheet">
+  <style>
+    /* ==========================================================================
+       1. FUNDAMENTOS & TOKENS (CSS CUSTOM PROPERTIES)
+       ========================================================================== */
+    :root {
+      /* Cores Base & Regra 60·30·10 (Creme 60%, Madeira 30%, Ouro 10%) */
+      --fd-color-gold: #f8b42c;
+      --fd-color-gold-hover: #ffd166;
+      --fd-color-gold-glow: rgba(248, 180, 44, 0.35);
+      --fd-color-wood: #2a160d;
+      --fd-color-wood-deep: #1f1811;
+      --fd-color-wood-surface: #3d2013;
+      --fd-color-cream: #fcf8f2;
+      --fd-color-cream-alt: #f7ebe1;
+      --fd-color-papiro: #f4e8c1;
+      --fd-color-papiro-border: #7a5230;
+      --fd-color-papiro-border-dark: #4a3018;
+      --fd-color-purple: #703893;
+      --fd-color-purple-hover: #8645af;
+      --fd-color-green: #2e8b57;
+      --fd-color-green-bg: #eaf7ed;
+      --fd-color-green-border: #92d4a3;
+      --fd-color-green-text: #1e5233;
+      --fd-color-blue: #00a8e8;
+      --fd-color-ruby: #8c2323;
+      --fd-color-ruby-border: #b83b3b;
+      --fd-color-ink: #2d2a26;
+      --fd-color-white: #ffffff;
+
+      /* Tokens Semânticos (Tema Claro - Padrão) */
+      --bg-page: var(--fd-color-cream);
+      --bg-surface: var(--fd-color-white);
+      --bg-surface-alt: var(--fd-color-cream-alt);
+      --bg-header: var(--fd-color-wood);
+      --text-primary: var(--fd-color-ink);
+      --text-secondary: #5c5046;
+      --text-on-wood: var(--fd-color-white);
+      --border-subtle: #ebd4c1;
+      --shadow-card: 0 8px 20px rgba(42, 22, 13, 0.07);
+
+      /* Tipografia */
+      --font-title: 'MedievalSharp', cursive, serif;
+      --font-retro: 'VT323', monospace;
+      --font-ui: 'Fredoka', sans-serif;
+      --font-body: 'Fredoka', sans-serif;
+
+      /* Escala Tipográfica Fluida (clamp) */
+      --text-hero: clamp(2.1rem, 4.8vw, 3.6rem);
+      --text-h2: clamp(1.65rem, 3.4vw, 2.3rem);
+      --text-h3: clamp(1.25rem, 2.2vw, 1.5rem);
+      --text-sub: clamp(1.3rem, 2.6vw, 1.7rem);
+      --text-body: clamp(0.95rem, 1.2vw, 1.05rem);
+
+      /* Espaçamento (Grade de 8px) */
+      --space-1: 8px;
+      --space-2: 16px;
+      --space-3: 24px;
+      --space-4: 32px;
+      --space-5: 40px;
+      --space-6: 48px;
+      --space-8: 64px;
+
+      /* Raios de Borda */
+      --radius-papiro: 6px;
+      --radius-card: 16px;
+      --radius-pill: 50px;
+
+      /* Elevação & Sombras */
+      --shadow-btn-solid: 0 4px 0 rgba(0, 0, 0, 0.28);
+      --shadow-btn-papiro: 0 4px 0 var(--fd-color-papiro-border-dark);
+      --shadow-papiro: 0 10px 25px rgba(0, 0, 0, 0.45), inset 0 0 30px rgba(122, 82, 48, 0.22);
+
+      /* Movimento */
+      --ease-tactile: cubic-bezier(0.2, 0.8, 0.2, 1);
+      --ease-bounce: cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      --dur-fast: 0.15s;
+      --dur-base: 0.25s;
+      --dur-slow: 0.4s;
+
+      --header-height: 68px;
+    }
+
+    /* ==========================================================================
+       MODO ESCURO (CABANA NOTURNA / MESA À LUZ DE VELAS)
+       ========================================================================== */
+    [data-theme="dark"] {
+      --bg-page: #18110c;
+      --bg-surface: #261811;
+      --bg-surface-alt: #20130d;
+      --bg-header: #120a06;
+      --text-primary: #f4ebe1;
+      --text-secondary: #cbbba9;
+      --border-subtle: #4a3018;
+      --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.45);
+      --fd-color-green-bg: #163322;
+      --fd-color-green-border: #2e8b57;
+      --fd-color-green-text: #a8e6c1;
+    }
+
+    /* ==========================================================================
+       2. RESET, ACESSIBILIDADE & BASE
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: calc(var(--header-height) + var(--space-3));
+    }
+
+    body {
+      font-family: var(--font-body);
+      font-weight: 400;
+      font-size: var(--text-body);
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.6;
+      transition: background-color var(--dur-base) ease, color var(--dur-base) ease;
+      overflow-x: hidden;
+    }
+
+    /* Foco visível acessível (WCAG AA) */
+    :focus-visible {
+      outline: 3px solid var(--fd-color-gold);
+      outline-offset: 3px;
+    }
+
+    /* Respeito a prefers-reduced-motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    h1, h2, h3, h4 {
+      font-family: var(--font-title);
+      line-height: 1.25;
+      letter-spacing: 0.5px;
+    }
+
+    /* Skip Link */
+    .skip-link {
+      position: absolute;
+      top: -100px;
+      left: var(--space-2);
+      background: var(--fd-color-gold);
+      color: var(--fd-color-wood);
+      font-family: var(--font-ui);
+      font-weight: 700;
+      padding: var(--space-1) var(--space-2);
+      border-radius: var(--radius-papiro);
+      z-index: 2000;
+      text-decoration: none;
+    }
+    .skip-link:focus {
+      top: var(--space-2);
+    }
+
+    /* ==========================================================================
+       3. NAVBAR MADEIRA FIXA COM HAMBÚRGUER
+       ========================================================================== */
+    .grimorio-nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: var(--header-height);
+      background-color: var(--bg-header);
+      border-bottom: 3px solid var(--fd-color-papiro-border);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+    }
+
+    .grimorio-nav__inner {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 var(--space-3);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+    }
+
+    .grimorio-nav__brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--fd-color-gold);
+      font-family: var(--font-title);
+      font-size: 1.35rem;
+      font-weight: bold;
+      text-shadow: 2px 2px 0 #000;
+      min-height: 44px;
+    }
+
+    .grimorio-nav__badge {
+      font-family: var(--font-retro);
+      font-size: 1.1rem;
+      background: var(--fd-color-purple);
+      color: #fff;
+      padding: 2px 8px;
+      border-radius: var(--radius-papiro);
+      border: 1px solid var(--fd-color-gold);
+    }
+
+    .grimorio-nav__links {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      list-style: none;
+    }
+
+    .grimorio-nav__links a {
+      color: var(--text-on-wood);
+      text-decoration: none;
+      font-family: var(--font-ui);
+      font-weight: 600;
+      font-size: 0.92rem;
+      padding: 8px 10px;
+      border-radius: 8px;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      transition: color var(--dur-fast), background-color var(--dur-fast);
+    }
+
+    .grimorio-nav__links a:hover {
+      color: var(--fd-color-gold);
+      background-color: rgba(255, 255, 255, 0.06);
+    }
+
+    .grimorio-nav__actions {
+      display: flex;
+      align-items: center;
+      gap: var(--space-1);
+    }
+
+    .theme-toggle {
+      background: var(--fd-color-wood-surface);
+      color: var(--fd-color-gold);
+      border: 2px solid var(--fd-color-gold);
+      border-radius: var(--radius-pill);
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 8px 14px;
+      min-height: 44px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform var(--dur-fast), background-color var(--dur-fast);
+    }
+
+    .theme-toggle:hover {
+      transform: translateY(-2px);
+      background: #4e2a19;
+    }
+
+    .hamburger-btn {
+      display: none;
+      background: transparent;
+      border: 2px solid var(--fd-color-gold);
+      border-radius: 8px;
+      width: 44px;
+      height: 44px;
+      cursor: pointer;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .hamburger-btn span {
+      width: 22px;
+      height: 3px;
+      background-color: var(--fd-color-gold);
+      border-radius: 2px;
+      transition: transform var(--dur-base), opacity var(--dur-base);
+    }
+
+    .hamburger-btn[aria-expanded="true"] span:nth-child(1) {
+      transform: translateY(8px) rotate(45deg);
+    }
+    .hamburger-btn[aria-expanded="true"] span:nth-child(2) {
+      opacity: 0;
+    }
+    .hamburger-btn[aria-expanded="true"] span:nth-child(3) {
+      transform: translateY(-8px) rotate(-45deg);
+    }
+
+    /* ==========================================================================
+       4. HERO COM PARALLAX E OVERLAY RADIAL
+       ========================================================================== */
+    .grimorio-hero {
+      position: relative;
+      margin-top: var(--header-height);
+      min-height: 76vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: var(--space-8) var(--space-3);
+      color: #fff;
+      overflow: hidden;
+      border-bottom: 4px solid var(--fd-color-gold);
+    }
+
+    .grimorio-hero__bg {
+      position: absolute;
+      inset: -15% 0;
+      background-color: var(--fd-color-wood);
+      background-image:
+        radial-gradient(circle at 20% 30%, rgba(248, 180, 44, 0.16) 0%, transparent 45%),
+        radial-gradient(circle at 80% 70%, rgba(112, 56, 147, 0.25) 0%, transparent 50%),
+        repeating-linear-gradient(45deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 2px, transparent 2px, transparent 10px);
+      will-change: transform;
+      z-index: 1;
+    }
+
+    .grimorio-hero__overlay {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle, rgba(42, 22, 13, 0.25) 0%, rgba(31, 24, 17, 0.92) 100%);
+      z-index: 2;
+    }
+
+    .grimorio-hero__content {
+      position: relative;
+      z-index: 3;
+      max-width: 820px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-2);
+    }
+
+    .grimorio-hero__title {
+      font-size: var(--text-hero);
+      color: var(--fd-color-gold);
+      text-shadow: 3px 3px 0 #000;
+    }
+
+    .grimorio-hero__subtitle {
+      font-family: var(--font-retro);
+      font-size: var(--text-sub);
+      color: #f4e8c1;
+      max-width: 680px;
+      line-height: 1.3;
+    }
+
+    .grimorio-hero__principles {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: var(--space-1);
+      margin-top: var(--space-1);
+    }
+
+    /* ==========================================================================
+       5. ESTRUTURA DE SEÇÕES DA DOCUMENTAÇÃO
+       ========================================================================== */
+    .ds-section {
+      padding: var(--space-8) var(--space-3);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .ds-section--alt {
+      background-color: var(--bg-surface-alt);
+    }
+
+    .ds-container {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    .ds-header {
+      margin-bottom: var(--space-5);
+      max-width: 760px;
+    }
+
+    .ds-eyebrow {
+      font-family: var(--font-retro);
+      font-size: 1.25rem;
+      color: var(--fd-color-purple);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      display: block;
+      margin-bottom: 4px;
+    }
+    [data-theme="dark"] .ds-eyebrow {
+      color: var(--fd-color-gold);
+    }
+
+    .ds-header h2 {
+      font-size: var(--text-h2);
+      color: var(--text-primary);
+      margin-bottom: var(--space-1);
+    }
+
+    .ds-header p {
+      color: var(--text-secondary);
+      font-size: 1.05rem;
+    }
+
+    /* ==========================================================================
+       6. BOTÕES 3D TÁTEIS (ESTADOS: DEFAULT, HOVER, ACTIVE, FOCUS, DISABLED)
+       ========================================================================== */
+    .fd-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 12px 24px;
+      border-radius: var(--radius-pill);
+      font-family: var(--font-ui);
+      font-size: 1rem;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      border: 2px solid transparent;
+      box-shadow: var(--shadow-btn-solid);
+      transition: transform var(--dur-fast) var(--ease-tactile),
+                  box-shadow var(--dur-fast) var(--ease-tactile),
+                  background-color var(--dur-fast) ease;
+      user-select: none;
+    }
+
+    .fd-btn:hover:not(:disabled) {
+      transform: translateY(-3px);
+      box-shadow: 0 7px 0 rgba(0, 0, 0, 0.28), 0 0 16px var(--fd-color-gold-glow);
+    }
+
+    .fd-btn:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 0 0 rgba(0, 0, 0, 0.28);
+    }
+
+    .fd-btn:disabled,
+    .fd-btn[aria-disabled="true"] {
+      opacity: 0.48;
+      cursor: not-allowed;
+      box-shadow: none;
+      transform: none;
+    }
+
+    /* Variantes de Botões */
+    .fd-btn--primary {
+      background-color: var(--fd-color-purple);
+      color: #ffffff;
+    }
+    .fd-btn--primary:hover:not(:disabled) {
+      background-color: var(--fd-color-purple-hover);
+    }
+
+    .fd-btn--gold {
+      background-color: var(--fd-color-gold);
+      color: var(--fd-color-wood);
+    }
+    .fd-btn--gold:hover:not(:disabled) {
+      background-color: var(--fd-color-gold-hover);
+    }
+
+    .fd-btn--green {
+      background-color: var(--fd-color-green);
+      color: #ffffff;
+    }
+    .fd-btn--green:hover:not(:disabled) {
+      background-color: #36a165;
+    }
+
+    .fd-btn--outline {
+      background-color: transparent;
+      color: var(--text-primary);
+      border-color: var(--text-primary);
+      box-shadow: 0 4px 0 var(--border-subtle);
+    }
+    .fd-btn--outline:hover:not(:disabled) {
+      background-color: rgba(248, 180, 44, 0.14);
+      border-color: var(--fd-color-gold);
+    }
+
+    .fd-btn--danger {
+      background-color: var(--fd-color-ruby);
+      color: #ffffff;
+      border-color: var(--fd-color-ruby-border);
+      box-shadow: 0 4px 0 #420f0f;
+    }
+    .fd-btn--danger:hover:not(:disabled) {
+      background-color: #a62b2b;
+    }
+
+    /* ==========================================================================
+       7. PALETA DE CORES CLICÁVEL & REGRA 60·30·10
+       ========================================================================== */
+    .ratio-bar {
+      display: flex;
+      height: 44px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 3px solid var(--fd-color-wood);
+      margin-bottom: var(--space-4);
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+    .ratio-bar__60 {
+      width: 60%;
+      background: var(--fd-color-cream);
+      color: var(--fd-color-wood);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .ratio-bar__30 {
+      width: 30%;
+      background: var(--fd-color-wood);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .ratio-bar__10 {
+      width: 10%;
+      background: var(--fd-color-gold);
+      color: var(--fd-color-wood);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: var(--space-2);
+    }
+
+    .swatch-card {
+      background: var(--bg-surface);
+      border: 2px solid var(--border-subtle);
+      border-radius: var(--radius-card);
+      overflow: hidden;
+      cursor: pointer;
+      text-align: left;
+      transition: transform var(--dur-fast), box-shadow var(--dur-fast), border-color var(--dur-fast);
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .swatch-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--fd-color-gold);
+      box-shadow: 0 10px 22px var(--fd-color-gold-glow);
+    }
+
+    .swatch-card__color {
+      height: 76px;
+      width: 100%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-end;
+      padding: 8px;
+      font-family: var(--font-retro);
+      font-size: 1.05rem;
+    }
+
+    .swatch-card__info {
+      padding: var(--space-2);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .swatch-card__name {
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--text-primary);
+    }
+
+    .swatch-card__token {
+      font-family: var(--font-retro);
+      font-size: 1.1rem;
+      color: var(--fd-color-purple);
+    }
+    [data-theme="dark"] .swatch-card__token {
+      color: var(--fd-color-gold);
+    }
+
+    .swatch-card__role {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+    }
+
+    /* ==========================================================================
+       8. TIPOGRAFIA, ESPAÇAMENTO, RAIOS & ELEVAÇÃO
+       ========================================================================== */
+    .type-list {
+      display: grid;
+      gap: var(--space-2);
+    }
+
+    .type-row {
+      background: var(--bg-surface);
+      border: 2px solid var(--border-subtle);
+      border-radius: var(--radius-card);
+      padding: var(--space-3);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+    }
+
+    .type-row__meta {
+      min-width: 220px;
+    }
+
+    .type-row__tag {
+      font-family: var(--font-retro);
+      font-size: 1.15rem;
+      color: var(--fd-color-purple);
+    }
+    [data-theme="dark"] .type-row__tag {
+      color: var(--fd-color-gold);
+    }
+
+    .tokens-3col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: var(--space-3);
+    }
+
+    .spec-box {
+      background: var(--bg-surface);
+      border: 2px solid var(--border-subtle);
+      border-radius: var(--radius-card);
+      padding: var(--space-3);
+      box-shadow: var(--shadow-card);
+    }
+
+    .spec-box h3 {
+      font-size: 1.3rem;
+      margin-bottom: var(--space-2);
+      color: var(--text-primary);
+    }
+
+    .radius-demo {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+    }
+
+    .radius-sample {
+      padding: 12px 16px;
+      background: var(--bg-surface-alt);
+      border: 2px solid var(--fd-color-papiro-border);
+      font-family: var(--font-ui);
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .space-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .space-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--font-retro);
+      font-size: 1.15rem;
+    }
+
+    .space-bar {
+      height: 16px;
+      background: var(--fd-color-gold);
+      border: 2px solid var(--fd-color-wood);
+      border-radius: 4px;
+    }
+
+    /* ==========================================================================
+       9. GALERIA DE COMPONENTES INTERATIVOS
+       ========================================================================== */
+    .component-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: var(--space-3);
+    }
+
+    .comp-panel {
+      background: var(--bg-surface);
+      border: 2px solid var(--border-subtle);
+      border-radius: var(--radius-card);
+      padding: var(--space-3);
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+    }
+
+    .comp-panel__title {
+      font-family: var(--font-ui);
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-secondary);
+      border-bottom: 1px dashed var(--border-subtle);
+      padding-bottom: var(--space-1);
+    }
+
+    .btn-cluster {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+
+    /* Dado Interativo */
+    .dice-widget {
+      background: radial-gradient(circle, var(--fd-color-wood-surface) 0%, var(--fd-color-wood) 100%);
+      border: 3px solid var(--fd-color-gold);
+      border-radius: var(--radius-card);
+      padding: var(--space-3);
+      text-align: center;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .dice-trigger {
+      background: rgba(255, 255, 255, 0.14);
+      border: 2px solid var(--fd-color-gold);
+      color: #fff;
+      padding: 10px 22px;
+      min-height: 44px;
+      border-radius: var(--radius-pill);
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 1rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      transition: transform var(--dur-fast), background-color var(--dur-fast);
+    }
+
+    .dice-trigger:hover {
+      transform: scale(1.04);
+      background: rgba(248, 180, 44, 0.28);
+    }
+
+    .dice-cube {
+      font-size: 1.6rem;
+      display: inline-block;
+      transition: transform 0.6s var(--ease-bounce);
+    }
+
+    .dice-cube.is-rolling {
+      transform: rotate(720deg) scale(1.35);
+    }
+
+    .dice-output {
+      background: #1a0d07;
+      color: var(--fd-color-gold);
+      border: 1px solid var(--fd-color-gold);
+      padding: 8px 16px;
+      border-radius: 12px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      min-height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Chips / Filtros */
+    .chip-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .fd-chip {
+      background: var(--bg-page);
+      color: var(--text-primary);
+      border: 2px solid var(--border-subtle);
+      border-radius: var(--radius-pill);
+      padding: 8px 16px;
+      min-height: 44px;
+      font-family: var(--font-ui);
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all var(--dur-fast);
+    }
+
+    .fd-chip:hover {
+      border-color: var(--fd-color-gold);
+      transform: translateY(-2px);
+    }
+
+    .fd-chip.is-active {
+      background: var(--fd-color-purple);
+      color: #fff;
+      border-color: var(--fd-color-purple);
+      box-shadow: 0 4px 10px rgba(112, 56, 147, 0.35);
+    }
+
+    /* Tags & Selos */
+    .tags-cluster {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .fd-tag {
+      font-family: var(--font-ui);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .fd-tag--new { background: var(--fd-color-green); color: #fff; }
+    .fd-tag--solo { background: var(--fd-color-purple); color: #fff; }
+    .fd-tag--info { background: #e0f4fc; color: #006691; }
+    .fd-tag--wood { background: var(--fd-color-wood); color: var(--fd-color-gold); border: 1px solid var(--fd-color-gold); }
+
+    .fd-seal {
+      font-family: var(--font-retro);
+      font-size: 1.25rem;
+      letter-spacing: 1px;
+      background: var(--fd-color-purple);
+      color: #fff;
+      padding: 4px 14px;
+      border: 2px solid var(--fd-color-gold);
+      border-radius: var(--radius-papiro);
+      box-shadow: 3px 3px 0 var(--fd-color-papiro-border-dark);
+    }
+
+    /* Magic Card (Revelar ao clique) */
+    .magic-card {
+      background: var(--bg-surface);
+      border: 3px solid var(--border-subtle);
+      border-radius: var(--radius-card);
+      padding: var(--space-3);
+      text-align: center;
+      cursor: pointer;
+      transition: transform var(--dur-base), border-color var(--dur-base), box-shadow var(--dur-base), background-color var(--dur-base);
+      box-shadow: var(--shadow-card);
+      width: 100%;
+      color: var(--text-primary);
+    }
+
+    .magic-card:hover {
+      transform: translateY(-6px);
+      border-color: var(--fd-color-gold);
+      box-shadow: 0 12px 24px var(--fd-color-gold-glow);
+    }
+
+    .magic-card__icon {
+      font-size: 2.5rem;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .magic-card h4 {
+      font-size: 1.35rem;
+      margin-bottom: 8px;
+    }
+
+    .magic-card__hint {
+      display: block;
+      margin-top: 12px;
+      font-family: var(--font-ui);
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--fd-color-purple);
+    }
+    [data-theme="dark"] .magic-card__hint {
+      color: var(--fd-color-gold);
+    }
+
+    .magic-card.is-revealed {
+      background: var(--fd-color-papiro);
+      color: var(--fd-color-ink);
+      border-color: var(--fd-color-gold);
+      box-shadow: 0 0 22px var(--fd-color-gold-glow);
+    }
+    .magic-card.is-revealed .magic-card__hint {
+      color: var(--fd-color-wood);
+    }
+
+    /* Folder Card */
+    .folder-card {
+      background: var(--bg-surface);
+      border: 3px solid var(--border-subtle);
+      border-radius: var(--radius-card);
+      padding: var(--space-3);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-2);
+      box-shadow: var(--shadow-card);
+      transition: transform var(--dur-base), border-color var(--dur-base);
+    }
+
+    .folder-card:hover {
+      transform: translateY(-5px);
+      border-color: var(--fd-color-gold);
+    }
+
+    .folder-card__top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .folder-card__contents {
+      background: var(--bg-page);
+      border: 1px dashed var(--fd-color-papiro-border);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 0.88rem;
+    }
+
+    .folder-card__contents ul {
+      list-style: none;
+      margin-top: 6px;
+    }
+
+    .folder-card__contents li::before {
+      content: "• ";
+      color: var(--fd-color-gold);
+      font-weight: bold;
+    }
+
+    /* Bloco Grátis (Verde Tracejado) */
+    .free-block {
+      background-color: var(--fd-color-green-bg);
+      border: 2px dashed var(--fd-color-green-border);
+      border-radius: var(--radius-card);
+      padding: var(--space-4);
+      text-align: center;
+      color: var(--fd-color-green-text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* ==========================================================================
+       10. COMPONENTE-ASSINATURA: PERGAMINHO + ESCOLHAS + HISTÓRICO
+       ========================================================================== */
+    .papiro-showcase {
+      background-color: var(--fd-color-wood);
+      border-radius: var(--radius-card);
+      padding: var(--space-4) var(--space-3);
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .parchment-card {
+      background-color: var(--fd-color-papiro);
+      color: var(--fd-color-ink);
+      border: 6px solid var(--fd-color-papiro-border);
+      outline: 3px solid var(--fd-color-papiro-border-dark);
+      border-radius: var(--radius-papiro);
+      box-shadow: var(--shadow-papiro);
+      padding: var(--space-4) var(--space-3);
+      position: relative;
+      margin-bottom: var(--space-3);
+      animation: fadeUp var(--dur-slow) ease-out;
+    }
+
+    /* Pinos nos cantos */
+    .parchment-card::before,
+    .parchment-card::after {
+      content: "";
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      background: var(--fd-color-wood);
+      border: 3px solid var(--fd-color-papiro-border);
+    }
+    .parchment-card::before { top: -9px; left: -9px; }
+    .parchment-card::after { bottom: -9px; right: -9px; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .parchment-card__text {
+      font-family: var(--font-title);
+      font-size: 1.2rem;
+      line-height: 1.65;
+      margin: var(--space-2) 0 var(--space-3);
+    }
+
+    .choice-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .choice-btn {
+      background: var(--fd-color-gold);
+      color: var(--fd-color-wood);
+      border: 3px solid var(--fd-color-papiro-border-dark);
+      border-radius: 12px;
+      font-family: var(--font-title);
+      font-size: 1.12rem;
+      font-weight: bold;
+      padding: 12px 16px;
+      min-height: 48px;
+      text-align: left;
+      cursor: pointer;
+      box-shadow: var(--shadow-btn-papiro);
+      transition: transform var(--dur-fast), box-shadow var(--dur-fast), background-color var(--dur-fast);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .choice-btn:hover {
+      background: var(--fd-color-gold-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 0 var(--fd-color-papiro-border-dark);
+    }
+
+    .choice-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 0 0 var(--fd-color-papiro-border-dark);
+    }
+
+    .choice-btn__dest {
+      font-family: var(--font-retro);
+      font-size: 1.2rem;
+      background: var(--fd-color-papiro-border-dark);
+      color: var(--fd-color-gold);
+      padding: 3px 10px;
+      border-radius: var(--radius-papiro);
+      white-space: nowrap;
+    }
+
+    /* Histórico de Escolhas */
+    .history-panel {
+      background-color: var(--fd-color-wood-deep);
+      border: 4px solid var(--fd-color-papiro-border);
+      border-radius: 10px;
+      padding: var(--space-2);
+      color: var(--fd-color-papiro);
+    }
+
+    .history-panel__head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px dashed var(--fd-color-papiro-border);
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+
+    .history-panel__title {
+      font-family: var(--font-title);
+      font-size: 1.15rem;
+      color: var(--fd-color-gold);
+    }
+
+    .history-panel__list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+
+    .history-panel__item {
+      background: rgba(255, 255, 255, 0.06);
+      border-left: 3px solid var(--fd-color-gold);
+      padding: 6px 10px;
+      border-radius: 4px;
+      font-size: 0.92rem;
+      display: flex;
+      gap: 8px;
+    }
+
+    .history-panel__step {
+      font-family: var(--font-retro);
+      font-size: 1.1rem;
+      color: var(--fd-color-gold);
+      white-space: nowrap;
+    }
+
+    /* ==========================================================================
+       11. MOVIMENTO, FAÇA/EVITE & BLOCO COPIÁVEL DE TOKENS
+       ========================================================================== */
+    .motion-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: var(--space-2);
+    }
+
+    .motion-card {
+      background: var(--bg-surface);
+      border: 2px solid var(--border-subtle);
+      border-radius: var(--radius-card);
+      padding: var(--space-3);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .motion-orb {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: var(--fd-color-gold);
+      border: 3px solid var(--fd-color-wood);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+    }
+
+    .motion-orb.anim-bounce {
+      animation: orbBounce 0.6s var(--ease-bounce);
+    }
+    @keyframes orbBounce {
+      0% { transform: scale(1) rotate(0deg); }
+      50% { transform: scale(1.35) rotate(180deg); }
+      100% { transform: scale(1) rotate(360deg); }
+    }
+
+    .motion-orb.anim-fade {
+      animation: fadeUp 0.4s ease-out;
+    }
+
+    .do-dont-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: var(--space-3);
+    }
+
+    .do-card, .dont-card {
+      background: var(--bg-surface);
+      border-radius: var(--radius-card);
+      padding: var(--space-3);
+      border: 3px solid var(--fd-color-green);
+    }
+
+    .dont-card {
+      border-color: var(--fd-color-ruby);
+    }
+
+    .do-card h3 { color: var(--fd-color-green); margin-bottom: 12px; }
+    [data-theme="dark"] .do-card h3 { color: #5cd68d; }
+    .dont-card h3 { color: var(--fd-color-ruby); margin-bottom: 12px; }
+    [data-theme="dark"] .dont-card h3 { color: #ff7a7a; }
+
+    .do-card ul, .dont-card ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .code-block-wrapper {
+      background: var(--fd-color-wood-deep);
+      border: 3px solid var(--fd-color-papiro-border);
+      border-radius: var(--radius-card);
+      overflow: hidden;
+    }
+
+    .code-block-header {
+      background: var(--fd-color-wood);
+      padding: 12px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid var(--fd-color-papiro-border);
+      color: var(--fd-color-gold);
+      font-family: var(--font-retro);
+      font-size: 1.25rem;
+    }
+
+    .code-block-pre {
+      padding: var(--space-3);
+      color: #f4e8c1;
+      font-family: var(--font-retro);
+      font-size: 1.15rem;
+      line-height: 1.4;
+      overflow-x: auto;
+      max-height: 360px;
+    }
+
+    /* Toast de feedback ao copiar */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--fd-color-wood);
+      color: var(--fd-color-gold);
+      border: 2px solid var(--fd-color-gold);
+      padding: 12px 20px;
+      border-radius: var(--radius-pill);
+      font-family: var(--font-ui);
+      font-weight: 700;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+      transform: translateY(120px);
+      opacity: 0;
+      transition: transform var(--dur-base) var(--ease-bounce), opacity var(--dur-base);
+      z-index: 3000;
+    }
+
+    .toast.is-visible {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    .grimorio-footer {
+      background: var(--bg-header);
+      color: #cbbba9;
+      text-align: center;
+      padding: var(--space-4) var(--space-3);
+      font-weight: 300;
+      font-family: var(--font-retro);
+      font-size: 1.25rem;
+    }
+
+    /* ==========================================================================
+       12. RESPONSIVIDADE MOBILE-FIRST
+       ========================================================================== */
+    @media (max-width: 860px) {
+      .hamburger-btn {
+        display: flex;
+      }
+
+      .grimorio-nav__links {
+        display: none;
+        position: absolute;
+        top: var(--header-height);
+        left: 0;
+        width: 100%;
+        background-color: var(--bg-header);
+        flex-direction: column;
+        padding: var(--space-3);
+        border-bottom: 3px solid var(--fd-color-gold);
+      }
+
+      .grimorio-nav__links.is-open {
+        display: flex;
+      }
+
+      .grimorio-nav__links a {
+        width: 100%;
+        justify-content: center;
+      }
+
+      .ratio-bar__10 {
+        width: 18%;
+      }
+      .ratio-bar__60 {
+        width: 52%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a href="#conteudo-principal" class="skip-link">Pular para o conteúdo principal</a>
+
+  <!-- 1. NAVBAR MADEIRA FIXA COM HAMBÚRGUER -->
+  <header class="grimorio-nav">
+    <div class="grimorio-nav__inner">
+      <a href="#topo" class="grimorio-nav__brand" aria-label="Grimório Encantado - Início">
+        <span>📖✨</span>
+        <span>Grimório Encantado</span>
+        <span class="grimorio-nav__badge">v1.0</span>
+      </a>
+
+      <nav aria-label="Navegação do Design System">
+        <ul class="grimorio-nav__links" id="navMenu">
+          <li><a href="#fundamentos">Fundamentos</a></li>
+          <li><a href="#tipografia">Tipografia</a></li>
+          <li><a href="#componentes">Componentes</a></li>
+          <li><a href="#pergaminho">Pergaminho</a></li>
+          <li><a href="#movimento">Movimento</a></li>
+          <li><a href="#diretrizes">Faça / Evite</a></li>
+          <li><a href="#tokens">Tokens</a></li>
+        </ul>
+      </nav>
+
+      <div class="grimorio-nav__actions">
+        <button type="button" class="theme-toggle" id="themeToggle" aria-label="Alternar entre modo claro e escuro">
+          <span id="themeIcon">🌙</span>
+          <span id="themeLabel">Modo Noturno</span>
+        </button>
+        <button type="button" class="hamburger-btn" id="hamburgerBtn" aria-label="Abrir menu de navegação" aria-expanded="false" aria-controls="navMenu">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="conteudo-principal">
+    <!-- 2. HERO COM PARALLAX E OVERLAY RADIAL -->
+    <section class="grimorio-hero" id="topo">
+      <div class="grimorio-hero__bg" id="heroParallax" aria-hidden="true"></div>
+      <div class="grimorio-hero__overlay" aria-hidden="true"></div>
+      <div class="grimorio-hero__content">
+        <span class="fd-seal">SISTEMA DE DESIGN • FAZ DE CONTA RPG</span>
+        <h1 class="grimorio-hero__title">Grimório Encantado</h1>
+        <p class="grimorio-hero__subtitle">Madeira, ouro, pergaminho e brincadeira — uma linguagem visual tátil, acessível e narrativa para crianças, pais e educadores.</p>
+        <div class="grimorio-hero__principles" role="list" aria-label="Quatro princípios do Grimório Encantado">
+          <span class="fd-tag fd-tag--wood" role="listitem">1. Tátil (Apertável)</span>
+          <span class="fd-tag fd-tag--wood" role="listitem">2. Lúdico &amp; Legível</span>
+          <span class="fd-tag fd-tag--wood" role="listitem">3. Narrativo (Pergaminho)</span>
+          <span class="fd-tag fd-tag--wood" role="listitem">4. Acolhedor (4+ anos)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. FUNDAMENTOS: PALETA DE CORES CLICÁVEL -->
+    <section class="ds-section" id="fundamentos">
+      <div class="ds-container">
+        <div class="ds-header">
+          <span class="ds-eyebrow">01 • Fundamentos Cromáticos</span>
+          <h2>Paleta &amp; Regra 60·30·10</h2>
+          <p>Clique em qualquer cartão de cor para copiar o token CSS diretamente para a área de transferência.</p>
+        </div>
+
+        <div class="ratio-bar" role="img" aria-label="Proporção visual: 60% Creme, 30% Madeira, 10% Ouro">
+          <div class="ratio-bar__60">60% Creme (#fcf8f2)</div>
+          <div class="ratio-bar__30">30% Madeira (#2a160d)</div>
+          <div class="ratio-bar__10">10% Ouro</div>
+        </div>
+
+        <div class="swatch-grid" id="swatchGrid">
+          <button type="button" class="swatch-card" data-token="var(--fd-color-gold)" aria-label="Copiar token Ouro Mágico">
+            <div class="swatch-card__color" style="background:#f8b42c; color:#2a160d;">#f8b42c</div>
+            <div class="swatch-card__info">
+              <span class="swatch-card__name">Ouro Mágico</span>
+              <span class="swatch-card__token">--fd-color-gold</span>
+              <span class="swatch-card__role">Ação principal, escolhas e foco</span>
+            </div>
+          </button>
+
+          <button type="button" class="swatch-card" data-token="var(--fd-color-gold-hover)" aria-label="Copiar token Ouro Brilho">
+            <div class="swatch-card__color" style="background:#ffd166; color:#2a160d;">#ffd166</div>
+            <div class="swatch-card__info">
+              <span class="swatch-card__name">Ouro Brilho</span>
+              <span class="swatch-card__token">--fd-color-gold-hover</span>
+              <span class="swatch-card__role">Estado hover de botões ouro</span>
+            </div>
+          </button>
+
+          <button type="button" class="swatch-card" data-token="var(--fd-color-wood)" aria-label="Copiar token Madeira Nobre">
+            <div class="swatch-card__color" style="background:#2a160d; color:#fff;">#2a160d</div>
+            <div class="swatch-card__info">
+              <span class="swatch-card__name">Madeira Nobre</span>
+              <span class="swatch-card__token">--fd-color-wood</span>
+              <span class="swatch-card__role">Navbar, rodapé e molduras</span>
+            </div>
+          </button>
+
+          <button type="button" class="swatch-card" data-token="var(--fd-color-wood-deep)" aria-label="Copiar token Madeira Profunda">
+            <div class="swatch-card__color" style="background:#1f1811; color:#fff;">#1f1811</div>
+            <div class="swatch-card__info">
+              <span class="swatch-card__name">Madeira Profunda</span>
+              <span class="swatch-card__token">--fd-color-wood-deep</span>
+              <span class="swatch-card__role">Histórico e blocos de código</span>
+            </div>
+          </button>
+
+          <button type="button" class="swatch-card" data-token="var(--fd-color-cream)" aria-label="Copiar token Creme Suave">
+            <div class="swatch-card__color" style="background:#fcf8f2; color:#2d2a26; border-bottom:1px solid #ebd4c1;">#fcf8f2</div>
+            <div class="swatch-card__info">
+              <span class="swatch-card__name">Creme Suave</span>
+              <span class="swatch-card__token">--fd-color-cream</span>
+              <span class="swatch-card__role">Superfície base (60%)</span>
+            </div>
+          </button>
+
+          <button type="button" class="swatch-card" data-token="var(--fd-color-papiro)" aria-label="Copiar token Papiro Antigo">
+            <div class="swatch-card__color" style="background:#f4e8c1; color:#2d2a26;">#f4e8c1</div>
+            <div class="swatch-card__info">
+              <span class="swatch-card__name">Papiro Antigo</span>
+              <span class="swatch-card__token">--fd-color-papiro</span>
+              <span class="swatch-card__role">Folha de aventura solo</span>
+            </div>
+          </button>
+
+          <button type="button" class="swatch-card" data-token="var(--fd-color-papiro-border)" aria-label="Copiar token Couro Papiro">
+            <div class="swatch-card__color" style="background:#7a5230; color:#fff;">#7a5230</div>
+            <div class="swatch-card__info">
+              <span class="swatch-card__name">Couro Papiro</span>
+              <span class="swatch-card__token">--fd-color-papiro-border</span>
+              <span class="swatch-card__role">Borda externa do pergaminho</span>
+            </div>
+          </button>
+
+          <button type="button" class="swatch-card" data-token="var(--fd-color-purple)" aria-label="Copiar token Roxo Arcano">
+            <div class="swatch-card__color" style="background:#703893; color:#fff;">#703893</div>
+            <div class="swatch-card__info">
+              <span class="swatch-card__name">Roxo Arcano</span>
+              <span class="swatch-card__token">--fd-color-purple</span>
+              <span class="swatch-card__role">Magia, selos VIP e primário</span>
+            </div>
+          </button>
+
+          <button type="button" class="swatch-card" data-token="var(--fd-color-green)" aria-label="Copiar token Verde Floresta">
+            <div class="swatch-card__color" style="background:#2e8b57; color:#fff;">#2e8b57</div>
+            <div class="swatch-card__info">
+              <span class="swatch-card__name">Verde Floresta</span>
+              <span class="swatch-card__token">--fd-color-green</span>
+              <span class="swatch-card__role">Material gratuito e sucesso</span>
+            </div>
+          </button>
+
+          <button type="button" class="swatch-card" data-token="var(--fd-color-blue)" aria-label="Copiar token Azul Céu">
+            <div class="swatch-card__color" style="background:#00a8e8; color:#fff;">#00a8e8</div>
+            <div class="swatch-card__info">
+              <span class="swatch-card__name">Azul Chuva Miúda</span>
+              <span class="swatch-card__token">--fd-color-blue</span>
+              <span class="swatch-card__role">Informativos e badges</span>
+            </div>
+          </button>
+
+          <button type="button" class="swatch-card" data-token="var(--fd-color-ruby)" aria-label="Copiar token Rubi Perigo">
+            <div class="swatch-card__color" style="background:#8c2323; color:#fff;">#8c2323</div>
+            <div class="swatch-card__info">
+              <span class="swatch-card__name">Rubi Alerta</span>
+              <span class="swatch-card__token">--fd-color-ruby</span>
+              <span class="swatch-card__role">Reiniciar aventura / perigo</span>
+            </div>
+          </button>
+
+          <button type="button" class="swatch-card" data-token="var(--fd-color-ink)" aria-label="Copiar token Tinta de Pena">
+            <div class="swatch-card__color" style="background:#2d2a26; color:#fff;">#2d2a26</div>
+            <div class="swatch-card__info">
+              <span class="swatch-card__name">Tinta de Pena</span>
+              <span class="swatch-card__token">--fd-color-ink</span>
+              <span class="swatch-card__role">Texto principal (contraste AA+)</span>
+            </div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. TIPOGRAFIA & ESCALA -->
+    <section class="ds-section ds-section--alt" id="tipografia">
+      <div class="ds-container">
+        <div class="ds-header">
+          <span class="ds-eyebrow">02 • Voz &amp; Leitura</span>
+          <h2>Sistema Tipográfico &amp; Escala Fluida</h2>
+          <p>Três famílias harmônicas dimensionadas com <code>clamp()</code> para legibilidade perfeita do celular ao desktop.</p>
+        </div>
+
+        <div class="type-list">
+          <div class="type-row">
+            <div class="type-row__meta">
+              <span class="type-row__tag">MedievalSharp • Títulos &amp; Narrativa</span>
+              <p style="font-size:0.85rem; color:var(--text-secondary);">clamp(1.65rem, 3.4vw, 2.3rem)</p>
+            </div>
+            <div style="font-family:var(--font-title); font-size:clamp(1.5rem, 3vw, 2.1rem);">
+              O Resgate na Biblioteca de Vila Velha
+            </div>
+          </div>
+
+          <div class="type-row">
+            <div class="type-row__meta">
+              <span class="type-row__tag">VT323 • Subtítulos, Selos &amp; Destinos</span>
+              <p style="font-size:0.85rem; color:var(--text-secondary);">clamp(1.3rem, 2.6vw, 1.7rem)</p>
+            </div>
+            <div style="font-family:var(--font-retro); font-size:clamp(1.4rem, 2.8vw, 1.85rem);">
+              REFERÊNCIA 130 • VÁ PARA A 42 • UM GRANDE RPG PARA PEQUENINOS
+            </div>
+          </div>
+
+          <div class="type-row">
+            <div class="type-row__meta">
+              <span class="type-row__tag">Fredoka Bold • Botões, Chips &amp; UI</span>
+              <p style="font-size:0.85rem; color:var(--text-secondary);">600 / 700 Bold • Alvos &ge; 44px</p>
+            </div>
+            <div style="font-family:var(--font-ui); font-weight:700; font-size:1.15rem;">
+              🔓 Destrancar Baú • 🎲 Rolar Dado Mágico • ⚔️ Jogar Aventura
+            </div>
+          </div>
+
+          <div class="type-row">
+            <div class="type-row__meta">
+              <span class="type-row__tag">Fredoka Light/Regular • Corpo &amp; Interface</span>
+              <p style="font-size:0.85rem; color:var(--text-secondary);">300 / 400 • line-height: 1.6</p>
+            </div>
+            <div style="font-family:var(--font-body); font-weight:400; font-size:1.05rem; max-width:540px;">
+              Regras ágeis, envolventes e sem violência, criadas para estimular leitura, matemática básica e trabalho em equipe em família.
+            </div>
+          </div>
+        </div>
+
+        <div class="tokens-3col" style="margin-top: var(--space-4);">
+          <div class="spec-box">
+            <h3>Raios de Borda</h3>
+            <div class="radius-demo">
+              <div class="radius-sample" style="border-radius:6px;"><span>Pergaminho</span><span>6px</span></div>
+              <div class="radius-sample" style="border-radius:16px;"><span>Cards &amp; Painéis</span><span>16px</span></div>
+              <div class="radius-sample" style="border-radius:50px;"><span>Botões &amp; Chips</span><span>50px</span></div>
+            </div>
+          </div>
+
+          <div class="spec-box">
+            <h3>Grade de 8px</h3>
+            <div class="space-bars">
+              <div class="space-row"><div class="space-bar" style="width:16px;"></div><span>8px (--space-1)</span></div>
+              <div class="space-row"><div class="space-bar" style="width:32px;"></div><span>16px (--space-2)</span></div>
+              <div class="space-row"><div class="space-bar" style="width:48px;"></div><span>24px (--space-3)</span></div>
+              <div class="space-row"><div class="space-bar" style="width:64px;"></div><span>32px (--space-4)</span></div>
+              <div class="space-row"><div class="space-bar" style="width:96px;"></div><span>48px (--space-6)</span></div>
+            </div>
+          </div>
+
+          <div class="spec-box">
+            <h3>Elevação Tátil</h3>
+            <p style="font-size:0.92rem; color:var(--text-secondary); margin-bottom:12px;">
+              Cards usam sombra difusa suave; botões usam <strong>sombra sólida 3D</strong> (<code>0 4px 0</code>) que afunda ao pressionar.
+            </p>
+            <button type="button" class="fd-btn fd-btn--gold" style="width:100%;">Aperte para sentir o clique 3D</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. GALERIA INTERATIVA DE COMPONENTES -->
+    <section class="ds-section" id="componentes">
+      <div class="ds-container">
+        <div class="ds-header">
+          <span class="ds-eyebrow">03 • Biblioteca de Interface</span>
+          <h2>Componentes Interativos</h2>
+          <p>Todos os elementos possuem estados visíveis de hover, foco por teclado, pressionado (active) e desabilitado.</p>
+        </div>
+
+        <div class="component-grid">
+          <!-- Botões 3D -->
+          <div class="comp-panel">
+            <span class="comp-panel__title">Botões 3D &amp; Estados</span>
+            <div class="btn-cluster">
+              <button type="button" class="fd-btn fd-btn--primary">Primário Roxo</button>
+              <button type="button" class="fd-btn fd-btn--gold">Ação Ouro</button>
+              <button type="button" class="fd-btn fd-btn--green">Grátis Verde</button>
+              <button type="button" class="fd-btn fd-btn--outline">Contorno</button>
+              <button type="button" class="fd-btn fd-btn--danger">Perigo</button>
+              <button type="button" class="fd-btn fd-btn--gold" disabled>Desabilitado</button>
+            </div>
+          </div>
+
+          <!-- Dado Interativo -->
+          <div class="comp-panel">
+            <span class="comp-panel__title">Dado Mágico Interativo (1D6)</span>
+            <div class="dice-widget">
+              <button type="button" class="dice-trigger" id="demoDiceBtn" aria-label="Rolar dado de seis lados">
+                <span class="dice-cube" id="demoDiceCube">🎲</span>
+                <span>Rolar 1D6 do Destino</span>
+              </button>
+              <div class="dice-output" id="demoDiceResult" aria-live="polite">
+                Clique para testar a física de quique!
+              </div>
+            </div>
+          </div>
+
+          <!-- Chips/Filtros & Tags/Selos -->
+          <div class="comp-panel">
+            <span class="comp-panel__title">Chips de Filtro &amp; Selos</span>
+            <div class="chip-bar" role="group" aria-label="Filtro de exemplo">
+              <button type="button" class="fd-chip is-active">✨ Todos</button>
+              <button type="button" class="fd-chip">🧭 Solos</button>
+              <button type="button" class="fd-chip">🗺️ Mapas</button>
+            </div>
+            <div class="tags-cluster" style="margin-top:8px;">
+              <span class="fd-tag fd-tag--new">Novo</span>
+              <span class="fd-tag fd-tag--solo">Aventura Solo</span>
+              <span class="fd-tag fd-tag--info">1D6 Fácil</span>
+              <span class="fd-seal">REFERÊNCIA 42</span>
+            </div>
+          </div>
+
+          <!-- Magic Card -->
+          <div class="comp-panel">
+            <span class="comp-panel__title">Magic Card (Revelar ao Clique)</span>
+            <button type="button" class="magic-card" id="demoMagicCard" aria-pressed="false">
+              <span class="magic-card__icon">🛡️</span>
+              <h4>Heróis Sem Violência</h4>
+              <p id="demoMagicText">Ninguém morre! Inimigos apenas fogem ou voltam ao tamanho normal.</p>
+              <span class="magic-card__hint" id="demoMagicHint">✨ Clique para revelar o segredo!</span>
+            </button>
+          </div>
+
+          <!-- Folder Card -->
+          <div class="comp-panel">
+            <span class="comp-panel__title">Folder Card (Portal do Assinante)</span>
+            <article class="folder-card">
+              <div>
+                <div class="folder-card__top">
+                  <span style="font-size:2.2rem;">📚</span>
+                  <span class="fd-tag fd-tag--solo">Aventura Solo • HTML</span>
+                </div>
+                <h4 style="margin-top:8px; font-size:1.3rem;">A Biblioteca de Vila Velha</h4>
+                <p style="font-size:0.9rem; color:var(--text-secondary); margin-top:4px;">130 referências com salvamento automático.</p>
+              </div>
+              <div class="folder-card__contents">
+                <strong>O que tem dentro:</strong>
+                <ul>
+                  <li>Enigmas e itens mágicos</li>
+                  <li>Histórico de decisões</li>
+                </ul>
+              </div>
+              <button type="button" class="fd-btn fd-btn--gold" style="width:100%;">⚔️ Jogar Agora</button>
+            </article>
+          </div>
+
+          <!-- Bloco Grátis -->
+          <div class="comp-panel">
+            <span class="comp-panel__title">Bloco "Grátis" (Verde Tracejado)</span>
+            <div class="free-block">
+              <span class="fd-tag fd-tag--new">🎁 Fastplay Gratuito</span>
+              <h4 style="font-size:1.4rem;">Comece a Jogar Hoje!</h4>
+              <p style="font-size:0.92rem;">PDF resumido com regras rápidas, fichas prontas e miniaturas para recortar.</p>
+              <button type="button" class="fd-btn fd-btn--green">📂 Baixar Material</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. DEMO DO PERGAMINHO COM HISTÓRICO -->
+    <section class="ds-section ds-section--alt" id="pergaminho">
+      <div class="ds-container">
+        <div class="ds-header">
+          <span class="ds-eyebrow">04 • Componente-Assinatura</span>
+          <h2>Pergaminho Narrativo &amp; Histórico</h2>
+          <p>Experimente a navegação de livro-jogo com borda dupla de couro, pinos nos cantos, botões de destino e registro em tempo real.</p>
+        </div>
+
+        <div class="papiro-showcase">
+          <article class="parchment-card" aria-live="polite">
+            <span class="fd-seal" id="papiroBadge">REFERÊNCIA 1</span>
+            <div class="parchment-card__text" id="papiroText">
+              Você está diante das portas duplas da Grande Biblioteca de Vila Velha. O Mago Ancião Zaimen precisa de ajuda para espantar as Traças dos Livros Gigantes! Qual caminho você escolhe?
+            </div>
+            <div class="choice-list" id="papiroChoices"></div>
+          </article>
+
+          <aside class="history-panel" aria-label="Histórico de escolhas da demonstração">
+            <div class="history-panel__head">
+              <span class="history-panel__title">📜 Histórico da Jornada</span>
+              <button type="button" class="fd-btn fd-btn--danger" id="resetPapiroBtn" style="min-height:36px; padding:6px 14px; font-size:0.8rem;">
+                Reiniciar Demo
+              </button>
+            </div>
+            <ul class="history-panel__list" id="papiroHistory"></ul>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. MOVIMENTO & DIRETRIZES (FAÇA / EVITE) -->
+    <section class="ds-section" id="movimento">
+      <div class="ds-container">
+        <div class="ds-header">
+          <span class="ds-eyebrow">05 • Coreografia &amp; Boas Práticas</span>
+          <h2>Movimento &amp; Diretrizes de Uso</h2>
+          <p>Animações rápidas (0.15s a 0.4s) que dão peso físico aos objetos sem cansar a leitura infantil.</p>
+        </div>
+
+        <div class="motion-grid" style="margin-bottom: var(--space-5);">
+          <div class="motion-card">
+            <div class="motion-orb" id="orbBounce">🎲</div>
+            <h4>Quique Mágico</h4>
+            <p style="font-size:0.88rem; color:var(--text-secondary);"><code>cubic-bezier(.175,.885,.32,1.275)</code></p>
+            <button type="button" class="fd-btn fd-btn--outline" id="triggerBounceBtn">Testar Quique</button>
+          </div>
+
+          <div class="motion-card">
+            <div class="motion-orb" id="orbFade">📜</div>
+            <h4>Entrada de Pergaminho</h4>
+            <p style="font-size:0.88rem; color:var(--text-secondary);"><code>fade + translateY(8px) • 0.4s</code></p>
+            <button type="button" class="fd-btn fd-btn--outline" id="triggerFadeBtn">Testar Entrada</button>
+          </div>
+
+          <div class="motion-card">
+            <div class="motion-orb">♿</div>
+            <h4>Movimento Reduzido</h4>
+            <p style="font-size:0.88rem; color:var(--text-secondary);">Respeita automaticamente <code>prefers-reduced-motion</code>.</p>
+            <span class="fd-tag fd-tag--info">WCAG AA Ativo</span>
+          </div>
+        </div>
+
+        <div class="do-dont-grid" id="diretrizes">
+          <div class="do-card">
+            <h3>✔ Faça (Boas Práticas)</h3>
+            <ul>
+              <li>• Mantenha a regra <strong>60% Creme, 30% Madeira e 10% Ouro</strong> para descanso visual.</li>
+              <li>• Use <strong>MedievalSharp</strong> nos títulos e <strong>Fredoka (peso 400)</strong> nos parágrafos de interface.</li>
+              <li>• Garanta alvos de toque com no mínimo <strong>44×44px</strong> para dedos infantis.</li>
+              <li>• Aplique sombra sólida <code>0 4px 0</code> apenas em elementos clicáveis.</li>
+            </ul>
+          </div>
+
+          <div class="dont-card">
+            <h3>✖ Evite (Anti-padrões)</h3>
+            <ul>
+              <li>• Não use fontes pixeladas largas (como <em>Press Start 2P</em>) em parágrafos longos.</li>
+              <li>• Não coloque sombra sólida 3D em cards estáticos (confunde o que é clicável).</li>
+              <li>• Não use termos violentos como "morrer" ou "matar" nos feedbacks de erro.</li>
+              <li>• Não aplique <code>image-rendering: pixelated</code> em fotos ou ilustrações suaves.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. BLOCO DE TOKENS COPIÁVEL -->
+    <section class="ds-section ds-section--alt" id="tokens">
+      <div class="ds-container">
+        <div class="ds-header">
+          <span class="ds-eyebrow">06 • Integração Direta</span>
+          <h2>Tokens CSS Centralizados</h2>
+          <p>Cole este bloco no topo de qualquer projeto do universo <em>Faz de Conta RPG</em>.</p>
+        </div>
+
+        <div class="code-block-wrapper">
+          <div class="code-block-header">
+            <span>grimorio-tokens.css</span>
+            <button type="button" class="fd-btn fd-btn--gold" id="copyAllTokensBtn" style="min-height:38px; padding:6px 16px; font-size:0.85rem;">
+              📋 Copiar Tokens
+            </button>
+          </div>
+          <pre class="code-block-pre" id="tokensCodeBlock">:root {
+  /* Cores (Regra 60·30·10) */
+  --fd-color-gold: #f8b42c;
+  --fd-color-gold-hover: #ffd166;
+  --fd-color-wood: #2a160d;
+  --fd-color-wood-deep: #1f1811;
+  --fd-color-cream: #fcf8f2;
+  --fd-color-papiro: #f4e8c1;
+  --fd-color-papiro-border: #7a5230;
+  --fd-color-papiro-border-dark: #4a3018;
+  --fd-color-purple: #703893;
+  --fd-color-green: #2e8b57;
+  --fd-color-blue: #00a8e8;
+  --fd-color-ruby: #8c2323;
+  --fd-color-ink: #2d2a26;
+
+  /* Tipografia */
+  --font-title: 'MedievalSharp', cursive, serif;
+  --font-retro: 'VT323', monospace;
+  --font-ui: 'Fredoka', sans-serif;
+  --font-body: 'Fredoka', sans-serif;
+
+  /* Raios & Elevação */
+  --radius-papiro: 6px;
+  --radius-card: 16px;
+  --radius-pill: 50px;
+  --shadow-btn-solid: 0 4px 0 rgba(0, 0, 0, 0.28);
+
+  /* Movimento */
+  --ease-bounce: cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="grimorio-footer">
+    <p>Grimório Encantado • Design System Oficial do Faz de Conta RPG</p>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">Token copiado!</div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // 1. Alternância de Tema (Claro / Escuro)
+      const htmlEl = document.documentElement;
+      const themeToggle = document.getElementById('themeToggle');
+      const themeIcon = document.getElementById('themeIcon');
+      const themeLabel = document.getElementById('themeLabel');
+
+      themeToggle.addEventListener('click', () => {
+        const isDark = htmlEl.getAttribute('data-theme') === 'dark';
+        const nextTheme = isDark ? 'light' : 'dark';
+        htmlEl.setAttribute('data-theme', nextTheme);
+        themeIcon.textContent = nextTheme === 'dark' ? '☀️' : '🌙';
+        themeLabel.textContent = nextTheme === 'dark' ? 'Modo Diurno' : 'Modo Noturno';
+      });
+
+      // 2. Menu Hambúrguer Mobile
+      const hamburgerBtn = document.getElementById('hamburgerBtn');
+      const navMenu = document.getElementById('navMenu');
+
+      hamburgerBtn.addEventListener('click', () => {
+        const expanded = hamburgerBtn.getAttribute('aria-expanded') === 'true';
+        hamburgerBtn.setAttribute('aria-expanded', String(!expanded));
+        navMenu.classList.toggle('is-open');
+      });
+
+      navMenu.querySelectorAll('a').forEach(link => {
+        link.addEventListener('click', () => {
+          hamburgerBtn.setAttribute('aria-expanded', 'false');
+          navMenu.classList.remove('is-open');
+        });
+      });
+
+      // 3. Parallax Suave no Hero
+      const heroParallax = document.getElementById('heroParallax');
+      const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      if (heroParallax && !prefersReduced) {
+        window.addEventListener('scroll', () => {
+          window.requestAnimationFrame(() => {
+            const offset = Math.min(window.pageYOffset * 0.3, 180);
+            heroParallax.style.transform = `translate3d(0, ${offset}px, 0)`;
+          });
+        }, { passive: true });
+      }
+
+      // 4. Toast & Cópia de Tokens
+      const toast = document.getElementById('toast');
+      let toastTimer = null;
+
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add('is-visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('is-visible'), 2200);
+      }
+
+      function copyText(text, label) {
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText(text).then(() => showToast(`✨ Copiado: ${label}`));
+        } else {
+          showToast(`✨ Token: ${label}`);
+        }
+      }
+
+      document.querySelectorAll('.swatch-card').forEach(card => {
+        card.addEventListener('click', () => {
+          const token = card.getAttribute('data-token');
+          copyText(token, token);
+        });
+      });
+
+      document.getElementById('copyAllTokensBtn').addEventListener('click', () => {
+        const code = document.getElementById('tokensCodeBlock').textContent;
+        copyText(code, 'Bloco completo de tokens CSS');
+      });
+
+      // 5. Dado Interativo (1D6)
+      const demoDiceBtn = document.getElementById('demoDiceBtn');
+      const demoDiceCube = document.getElementById('demoDiceCube');
+      const demoDiceResult = document.getElementById('demoDiceResult');
+      const diceOutcomes = {
+        1: '🎲 Rolou 1! Um tropeço engraçado nas almofadas!',
+        2: '🎲 Rolou 2! Você ouviu um zumbido de traça gigante...',
+        3: '🎲 Rolou 3! Encontrou uma pista brilhante no chão!',
+        4: '🎲 Rolou 4! Seu Broquel Encantado bloqueou o susto!',
+        5: '🎲 Rolou 5! Sucesso! O caminho está livre!',
+        6: '🎲 Rolou 6! CRÍTICO MÁGICO! Vila Velha comemora! 🌟'
+      };
+
+      demoDiceBtn.addEventListener('click', () => {
+        demoDiceCube.classList.remove('is-rolling');
+        void demoDiceCube.offsetWidth;
+        demoDiceCube.classList.add('is-rolling');
+        demoDiceResult.textContent = 'Girando o dado mágico...';
+
+        setTimeout(() => {
+          const roll = Math.floor(Math.random() * 6) + 1;
+          demoDiceResult.textContent = diceOutcomes[roll];
+        }, 450);
+      });
+
+      // 6. Chips Interativos
+      document.querySelectorAll('.fd-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          document.querySelectorAll('.fd-chip').forEach(c => c.classList.remove('is-active'));
+          chip.classList.add('is-active');
+        });
+      });
+
+      // 7. Magic Card (Revelar ao Clique)
+      const demoMagicCard = document.getElementById('demoMagicCard');
+      const demoMagicText = document.getElementById('demoMagicText');
+      const demoMagicHint = document.getElementById('demoMagicHint');
+      const originalMagicText = demoMagicText.textContent;
+
+      demoMagicCard.addEventListener('click', () => {
+        const revealed = demoMagicCard.classList.toggle('is-revealed');
+        demoMagicCard.setAttribute('aria-pressed', String(revealed));
+        demoMagicText.textContent = revealed
+          ? '🛡️ Segredo Revelado: Os insetos gigantes apenas desmaiam, fogem ou voltam ao tamanho normal!'
+          : originalMagicText;
+        demoMagicHint.textContent = revealed ? '🔄 Clique para ocultar' : '✨ Clique para revelar o segredo!';
+      });
+
+      // 8. Demo Interativa do Pergaminho + Histórico
+      const miniStory = {
+        1: {
+          text: 'Você está diante das portas duplas da Grande Biblioteca de Vila Velha. O Mago Ancião Zaimen precisa de ajuda para espantar as Traças dos Livros Gigantes! Qual caminho você escolhe?',
+          choices: [
+            { label: 'Entrar pelo saguão iluminado por globos mágicos', target: 42 },
+            { label: 'Pegar o mapa com o morador na entrada', target: 7 }
+          ]
+        },
+        7: {
+          text: 'Com o mapa da biblioteca em mãos, você encontra um resistente Broquel de Madeira Encantada apoiado junto às estantes de história.',
+          choices: [
+            { label: 'Equipar o broquel e seguir para a torre de Zaimen', target: 130 },
+            { label: 'Voltar à entrada da biblioteca', target: 1 }
+          ]
+        },
+        42: {
+          text: 'Você escorrega por um divertido tobogã de madeira até a sala de leitura, onde encontra um frasco de Poção de Superforça!',
+          choices: [
+            { label: 'Beber a poção e abrir a porta do topo', target: 130 },
+            { label: 'Retornar ao saguão principal', target: 1 }
+          ]
+        },
+        130: {
+          text: '🏆 Vitória! O Mago Ancião Zaimen sorri aliviado e entrega a você o Selo de Guardião de Vila Velha!',
+          choices: [
+            { label: 'Jogar demonstração novamente', target: 1 }
+          ]
+        }
+      };
+
+      const papiroBadge = document.getElementById('papiroBadge');
+      const papiroText = document.getElementById('papiroText');
+      const papiroChoices = document.getElementById('papiroChoices');
+      const papiroHistory = document.getElementById('papiroHistory');
+      let demoHistory = [{ ref: 1, text: 'Início na Biblioteca de Vila Velha' }];
+
+      function renderPapiro(ref) {
+        const node = miniStory[ref];
+        papiroBadge.textContent = `REFERÊNCIA ${ref}`;
+        papiroText.textContent = node.text;
+        papiroChoices.innerHTML = '';
+
+        node.choices.forEach(ch => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'choice-btn';
+          btn.innerHTML = `<span>${ch.label}</span><span class="choice-btn__dest">Vá para a ${ch.target}</span>`;
+          btn.addEventListener('click', () => {
+            if (ch.target === 1 && ref === 130) {
+              demoHistory = [{ ref: 1, text: 'Nova tentativa iniciada' }];
+            } else {
+              demoHistory.push({ ref: ch.target, text: ch.label });
+            }
+            renderHistory();
+            renderPapiro(ch.target);
+          });
+          papiroChoices.appendChild(btn);
+        });
+      }
+
+      function renderHistory() {
+        papiroHistory.innerHTML = demoHistory.map((item, idx) => `
+          <li class="history-panel__item">
+            <span class="history-panel__step">#${idx + 1} [Ref. ${item.ref}]:</span>
+            <span>${item.text}</span>
+          </li>
+        `).join('');
+      }
+
+      document.getElementById('resetPapiroBtn').addEventListener('click', () => {
+        demoHistory = [{ ref: 1, text: 'Início na Biblioteca de Vila Velha' }];
+        renderHistory();
+        renderPapiro(1);
+      });
+
+      renderHistory();
+      renderPapiro(1);
+
+      // 9. Demos de Movimento
+      document.getElementById('triggerBounceBtn').addEventListener('click', () => {
+        const orb = document.getElementById('orbBounce');
+        orb.classList.remove('anim-bounce');
+        void orb.offsetWidth;
+        orb.classList.add('anim-bounce');
+      });
+
+      document.getElementById('triggerFadeBtn').addEventListener('click', () => {
+        const orb = document.getElementById('orbFade');
+        orb.classList.remove('anim-fade');
+        void orb.offsetWidth;
+        orb.classList.add('anim-fade');
+      });
+    });
+  </script>
+</body>
+</html>
