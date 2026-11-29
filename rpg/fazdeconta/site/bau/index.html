@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Portal dos Assinantes | Faz de Conta RPG</title>
+  <!-- Puxando o CSS da pasta principal (um nível acima) -->
+  <link rel="stylesheet" href="../styles.css">
+  
+  <!-- Estilos exclusivos para a grade de pastas e filtros do Portal -->
+  <style>
+    .portal-hero {
+      background: radial-gradient(circle, #3d2013 0%, #2a160d 100%);
+      color: #fff;
+      text-align: center;
+      padding: calc(var(--header-height) + 50px) 20px 50px;
+      border-bottom: 4px solid var(--primary-yellow);
+      min-height: auto;
+    }
+
+    .portal-hero h1 {
+      font-size: clamp(2rem, 4vw, 3rem);
+      color: var(--primary-yellow);
+      margin-bottom: 12px;
+      text-shadow: 2px 2px 0 #000;
+    }
+
+    .portal-hero p {
+      font-size: 1.1rem;
+      max-width: 650px;
+      margin: 0 auto;
+      color: #e8dccf;
+      line-height: 1.5;
+    }
+
+    .portal-vault-section {
+      background-color: #fcf8f2;
+      padding: 50px 20px 80px;
+      min-height: 65vh;
+      align-items: flex-start;
+    }
+
+    /* Botões de Filtro */
+    .filter-bar {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 40px;
+    }
+
+    .filter-btn {
+      background-color: #fff;
+      color: var(--dark-wood);
+      border: 2px solid #ebd4c1;
+      padding: 10px 20px;
+      border-radius: 30px;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .filter-btn:hover {
+      border-color: var(--primary-yellow);
+      transform: translateY(-2px);
+    }
+
+    .filter-btn.active {
+      background-color: var(--accent-purple);
+      color: #fff;
+      border-color: var(--accent-purple);
+      box-shadow: 0 4px 10px rgba(112, 56, 147, 0.3);
+    }
+
+    /* Grade de Pastas / Conteúdos */
+    .folders-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 25px;
+    }
+
+    .folder-card {
+      background: #fff;
+      border: 3px solid #ebd4c1;
+      border-radius: var(--radius);
+      padding: 25px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+      transition: transform 0.3s, border-color 0.3s, box-shadow 0.3s;
+      position: relative;
+    }
+
+    .folder-card:hover {
+      transform: translateY(-6px);
+      border-color: var(--primary-yellow);
+      box-shadow: 0 12px 25px rgba(248, 180, 44, 0.25);
+    }
+
+    .folder-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 15px;
+    }
+
+    .folder-icon {
+      font-size: 2.8rem;
+      line-height: 1;
+    }
+
+    .folder-tag {
+      background-color: #f7ebe1;
+      color: var(--dark-wood);
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 12px;
+      text-transform: uppercase;
+    }
+
+    .folder-tag.new {
+      background-color: var(--accent-green);
+      color: #fff;
+    }
+
+    .folder-tag.solo {
+      background-color: var(--accent-purple);
+      color: #fff;
+    }
+
+    .folder-card h3 {
+      font-size: 1.3rem;
+      color: var(--dark-wood);
+      margin-bottom: 8px;
+    }
+
+    .folder-card p {
+      font-size: 0.92rem;
+      color: #555;
+      line-height: 1.5;
+      margin-bottom: 15px;
+    }
+
+    /* Lista do que tem dentro da pasta */
+    .folder-contents {
+      background-color: #fcf8f2;
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 20px;
+      border: 1px dashed #d8c3b0;
+    }
+
+    .folder-contents span {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--accent-purple);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+
+    .folder-contents ul {
+      list-style: none;
+      font-size: 0.85rem;
+      color: #444;
+    }
+
+    .folder-contents li {
+      margin-bottom: 4px;
+      padding-left: 14px;
+      position: relative;
+    }
+
+    .folder-contents li::before {
+      content: "•";
+      color: var(--primary-yellow);
+      font-weight: bold;
+      position: absolute;
+      left: 0;
+    }
+
+    .folder-btn {
+      width: 100%;
+      padding: 12px 20px;
+      font-size: 0.98rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. Topo / Navbar Adaptada para o Portal -->
+  <header class="site-header">
+    <div class="nav-container">
+      <a href="../index.html" class="brand-logo">
+        <img src="../faz-de-conta-logo-borda-1920x640.png" alt="Faz de Conta RPG Logo">
+      </a>
+
+      <nav class="nav-links" style="display: flex;">
+        <a href="../index.html" class="cta-button secondary-btn" style="padding: 8px 18px; font-size: 0.9rem;">
+          ⬅ Voltar ao Site
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- 2. Cabeçalho do Portal -->
+  <section class="portal-hero">
+    <div class="section-container">
+      <div class="free-badge" style="background: var(--accent-purple);">🗝️ ÁREA VIP DO CLUBE</div>
+      <h1>Baú do Assinante Faz de Conta</h1>
+      <p>Bem-vindo, nobre aventureiro! Explore as pastas abaixo para baixar suas recompensas mensais, aventuras solos, mapas e miniaturas exclusivas.</p>
+    </div>
+  </section>
+
+  <!-- 3. Grade Unificada de Pastas e Conteúdos -->
+  <section class="portal-vault-section">
+    <div class="section-container">
+      
+      <!-- Barra de Filtros (Aventuras Solos logo após Todos os Materiais) -->
+      <div class="filter-bar">
+        <button class="filter-btn active" data-filter="todos">✨ Todos os Materiais</button>
+        <button class="filter-btn" data-filter="solos">🧭 Aventuras Solos</button>
+        <button class="filter-btn" data-filter="aventuras">📜 Aventuras &amp; Missões</button>
+        <button class="filter-btn" data-filter="mapas">🗺️ Mapas &amp; Miniaturas</button>
+        <button class="filter-btn" data-filter="cartas">🃏 Cartas &amp; Extras</button>
+      </div>
+
+      <!-- Grid de Pastas -->
+      <div class="folders-grid">
+
+        <!-- PASTA 1: AVENTURAS & MISSÕES -->
+        <div class="folder-card" data-category="aventuras">
+          <div>
+            <div class="folder-header">
+              <span class="folder-icon">📁</span>
+              <span class="folder-tag new">Novo • Mês Atual</span>
+            </div>
+            <h3>Missão: O Mistério do Lago</h3>
+            <p>Uma aventura completa prontinha para narrar em uma tarde com as crianças.</p>
+            <div class="folder-contents">
+              <span>O que tem dentro:</span>
+              <ul>
+                <li>PDF da Aventura Ilustrada</li>
+                <li>Ficha do Chefão Sapo Gigante</li>
+                <li>Guia rápido para o Mestre</li>
+              </ul>
+            </div>
+          </div>
+          <a href="#" target="_blank" rel="noopener noreferrer" class="cta-button primary-btn folder-btn">
+            📂 Abrir Pasta
+          </a>
+        </div>
+
+        <!-- PASTA 2: MAPAS & MINIATURAS -->
+        <div class="folder-card" data-category="mapas">
+          <div>
+            <div class="folder-header">
+              <span class="folder-icon">🗺️</span>
+              <span class="folder-tag">Imprimir e Jogar</span>
+            </div>
+            <h3>Pacote de Grids &amp; Cenários</h3>
+            <p>Tabuleiros modulares em alta resolução para montar suas próprias masmorras.</p>
+            <div class="folder-contents">
+              <span>O que tem dentro:</span>
+              <ul>
+                <li>5 Grids da Floresta Encantada (A4)</li>
+                <li>Tiles de portas, baús e armadilhas</li>
+                <li>Versão otimizada para impressão</li>
+              </ul>
+            </div>
+          </div>
+          <a href="#" target="_blank" rel="noopener noreferrer" class="cta-button primary-btn folder-btn">
+            📂 Abrir Pasta
+          </a>
+        </div>
+
+        <!-- PASTA 3: MAPAS & MINIATURAS -->
+        <div class="folder-card" data-category="mapas">
+          <div>
+            <div class="folder-header">
+              <span class="folder-icon">♟️</span>
+              <span class="folder-tag">Paper Miniatures</span>
+            </div>
+            <h3>Coleção de Miniaturas Vol. 1</h3>
+            <p>Personagens heróis e insetos gigantes para recortar, dobrar e colocar na mesa.</p>
+            <div class="folder-contents">
+              <span>O que tem dentro:</span>
+              <ul>
+                <li>12 Miniaturas de Heróis coloridas</li>
+                <li>15 Miniaturas de Insetos Gigantes</li>
+                <li>Versão para colorir com as crianças</li>
+              </ul>
+            </div>
+          </div>
+          <a href="#" target="_blank" rel="noopener noreferrer" class="cta-button primary-btn folder-btn">
+            📂 Abrir Pasta
+          </a>
+        </div>
+
+        <!-- PASTA 4: CARTAS & EXTRAS -->
+        <div class="folder-card" data-category="cartas">
+          <div>
+            <div class="folder-header">
+              <span class="folder-icon">🃏</span>
+              <span class="folder-tag">Recompensas</span>
+            </div>
+            <h3>Baralho de Tesouros Mágicos</h3>
+            <p>Novas poções, pergaminhos e anéis encantados para premiar os pequenos heróis.</p>
+            <div class="folder-contents">
+              <span>O que tem dentro:</span>
+              <ul>
+                <li>18 Cartas de Tesouro inéditas</li>
+                <li>Arte do verso para impressão frente/verso</li>
+                <li>Regras de itens lendários</li>
+              </ul>
+            </div>
+          </div>
+          <a href="#" target="_blank" rel="noopener noreferrer" class="cta-button primary-btn folder-btn">
+            📂 Abrir Pasta
+          </a>
+        </div>
+
+        <!-- PASTA 5: CARTAS & EXTRAS -->
+        <div class="folder-card" data-category="cartas">
+          <div>
+            <div class="folder-header">
+              <span class="folder-icon">🛡️</span>
+              <span class="folder-tag">Ferramenta Online</span>
+            </div>
+            <h3>Escudo do Mestre VIP</h3>
+            <p>Acesso à versão expandida com gerador aleatório de encontros e nomes.</p>
+            <div class="folder-contents">
+              <span>O que tem dentro:</span>
+              <ul>
+                <li>Gerador de Missões Rápidas</li>
+                <li>Rolador de Dados Integrado</li>
+                <li>Bestiário completo do Clube</li>
+              </ul>
+            </div>
+          </div>
+          <a href="../../escudofazdeconta.html" target="_blank" rel="noopener noreferrer" class="cta-button secondary-btn folder-btn">
+            🚀 Acessar Ferramenta
+          </a>
+        </div>
+
+        <!-- AVENTURA SOLO 1 -->
+        <div class="folder-card" data-category="solos">
+          <div>
+            <div class="folder-header">
+              <span class="folder-icon">📖</span>
+              <span class="folder-tag solo">Modo Solo • HTML</span>
+            </div>
+            <h3>A Trilha da Floresta Densa</h3>
+            <p>Ajude o Mago Zaimen a encontrar ingredientes mágicos sem precisar de um narrador.</p>
+            <div class="folder-contents">
+              <span>O que tem dentro:</span>
+              <ul>
+                <li>Aventura interativa no navegador</li>
+                <li>Escolhas com múltiplos finais</li>
+                <li>Ideal para leitura e raciocínio</li>
+              </ul>
+            </div>
+          </div>
+          <a href="#" target="_blank" rel="noopener noreferrer" class="cta-button secondary-btn folder-btn">
+            ⚔️ Jogar Aventura Solo
+          </a>
+        </div>
+
+        <!-- AVENTURA SOLO 2 -->
+        <div class="folder-card" data-category="solos">
+          <div>
+            <div class="folder-header">
+              <span class="folder-icon">🕯️</span>
+              <span class="folder-tag solo">Modo Solo • PDF</span>
+            </div>
+            <h3>O Segredo das Cavernas sem Luz</h3>
+            <p>Explore túneis misteriosos, resolva enigmas e enfrente insetos gigantes por conta própria.</p>
+            <div class="folder-contents">
+              <span>O que tem dentro:</span>
+              <ul>
+                <li>Livro-jogo em PDF numerado</li>
+                <li>Ficha simplificada de herói solo</li>
+                <li>Mapa para ir riscando o caminho</li>
+              </ul>
+            </div>
+          </div>
+          <a href="#" target="_blank" rel="noopener noreferrer" class="cta-button secondary-btn folder-btn">
+            📂 Acessar Aventura
+          </a>
+        </div>
+
+        <!-- AVENTURA SOLO 3 -->
+        <div class="folder-card" data-category="solos">
+          <div>
+            <div class="folder-header">
+              <span class="folder-icon">🎲</span>
+              <span class="folder-tag solo">Modo Solo • Gerador</span>
+            </div>
+            <h3>Oráculo de Aventuras Solos</h3>
+            <p>Tabelas aleatórias para a criança criar suas próprias missões e desafios a qualquer hora.</p>
+            <div class="folder-contents">
+              <span>O que tem dentro:</span>
+              <ul>
+                <li>Gerador de cenários e armadilhas</li>
+                <li>Encontros aleatórios com D6</li>
+                <li>Regras rápidas de bolso</li>
+              </ul>
+            </div>
+          </div>
+          <a href="#" target="_blank" rel="noopener noreferrer" class="cta-button primary-btn folder-btn">
+            ✨ Abrir Oráculo
+          </a>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Rodapé Simples -->
+  <footer class="site-footer" style="padding-top: 30px;">
+    <div class="footer-bottom" style="margin-top: 0;">
+      <p>&copy; 2026 Faz de Conta RPG — Área Exclusiva dos Assinantes do Clube.</p>
+    </div>
+  </footer>
+
+  <!-- Puxa o script principal (efeito de estrelas e sons) + Script de filtro das pastas -->
+  <script src="../script.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const filterBtns = document.querySelectorAll('.filter-btn');
+      const folderCards = document.querySelectorAll('.folder-card');
+
+      filterBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          filterBtns.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+
+          const filterValue = btn.getAttribute('data-filter');
+
+          folderCards.forEach(card => {
+            if (filterValue === 'todos' || card.getAttribute('data-category') === filterValue) {
+              card.style.display = 'flex';
+            } else {
+              card.style.display = 'none';
+            }
+          });
+        });
+      });
+    });
+  </script>
+</body>
+</html>
