@@ -445,4 +445,87 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // ==========================================
+  // LOGIN DO BAÚ DO ASSINANTE (VIA GOOGLE SHEETS)
+  // ==========================================
+  const openBauBtn = document.getElementById('openBauLoginBtn');
+  const closeBauBtn = document.getElementById('closeBauLoginModal');
+  const bauModal = document.getElementById('bauLoginModal');
+  const bauForm = document.getElementById('bauLoginForm');
+  const bauFeedback = document.getElementById('bauLoginFeedback');
+  const bauSubmitBtn = document.getElementById('bauSubmitBtn');
+
+  // Cole aqui o resultado do btoa("SUA_URL_DO_APPS_SCRIPT")
+  const ENCODED_API_URL = "aHR0cHM6Ly9zY3JpcHQuZ29vZ2xlLmNvbS9tYWNyb3Mvcy9BS2Z5Y2J6blRwam1DcmMzdXg1NzBxSXNDVjJYdzZyYmF3XzZNQU15VHJ1RzRPVmh5XzdQb3VpVkpWeUFPX3ZGS0s2aFJfcGQvZXhlYw==";
+
+  if (openBauBtn && bauModal) {
+    openBauBtn.addEventListener('click', () => {
+      bauFeedback.textContent = '';
+      bauForm.reset();
+      bauModal.classList.add('active');
+      document.body.style.overflow = 'hidden';
+      if (typeof playMagicSound === 'function') playMagicSound();
+    });
+
+    closeBauBtn.addEventListener('click', () => {
+      bauModal.classList.remove('active');
+      document.body.style.overflow = 'auto';
+    });
+
+    bauModal.addEventListener('click', (e) => {
+      if (e.target === bauModal) {
+        bauModal.classList.remove('active');
+        document.body.style.overflow = 'auto';
+      }
+    });
+  }
+
+  if (bauForm) {
+    bauForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const nome = document.getElementById('bauLoginNome').value;
+      const cpf = document.getElementById('bauLoginCpf').value;
+
+      bauFeedback.style.color = '#703893';
+      bauFeedback.textContent = '🔮 Consultando os pergaminhos da guilda...';
+      bauSubmitBtn.disabled = true;
+
+     try {
+        const apiUrl = atob(ENCODED_API_URL);
+
+        const response = await fetch(apiUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'text/plain;charset=utf-8'
+          },
+          body: JSON.stringify({ login: nome, senha: cpf })
+        });
+
+        const resultado = await response.json();
+
+        if (resultado.autorizado) {
+          bauFeedback.style.color = '#2e8b57';
+          bauFeedback.textContent = '✨ Acesso liberado! Abrindo o Baú...';
+          if (typeof playMagicSound === 'function') playMagicSound();
+
+          // Salva o passe VIP na sessão do navegador
+          sessionStorage.setItem('fazDeContaVipToken', resultado.token);
+
+          setTimeout(() => {
+            window.location.href = resultado.destino;
+          }, 800);
+        } else {
+          bauFeedback.style.color = '#d9534f';
+          bauFeedback.textContent = '❌ ' + (resultado.mensagem || 'Dados inválidos.');
+          bauSubmitBtn.disabled = false;
+        }
+      } catch (err) {
+        bauFeedback.style.color = '#d9534f';
+        bauFeedback.textContent = '❌ Erro de conexão. Tente novamente.';
+        bauSubmitBtn.disabled = false;
+      }
+    });
+  }
+
 });
