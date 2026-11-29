@@ -445,7 +445,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // ==========================================
+ // ==========================================
   // LOGIN DO BAÚ DO ASSINANTE (VIA GOOGLE SHEETS)
   // ==========================================
   const openBauBtn = document.getElementById('openBauLoginBtn');
@@ -454,17 +454,31 @@ document.addEventListener('DOMContentLoaded', () => {
   const bauForm = document.getElementById('bauLoginForm');
   const bauFeedback = document.getElementById('bauLoginFeedback');
   const bauSubmitBtn = document.getElementById('bauSubmitBtn');
+  const toggleCpfBtn = document.getElementById('toggleCpfVisibility');
+  const bauCpfInput = document.getElementById('bauLoginCpf');
 
-  // Cole aqui o resultado do btoa("SUA_URL_DO_APPS_SCRIPT")
-  const ENCODED_API_URL = "aHR0cHM6Ly9zY3JpcHQuZ29vZ2xlLmNvbS9tYWNyb3Mvcy9BS2Z5Y2J6blRwam1DcmMzdXg1NzBxSXNDVjJYdzZyYmF3XzZNQU15VHJ1RzRPVmh5XzdQb3VpVkpWeUFPX3ZGS0s2aFJfcGQvZXhlYw==";
+  // URL corrigida (com "TrlG") em Base64:
+  const ENCODED_API_URL = "aHR0cHM6Ly9zY3JpcHQuZ29vZ2xlLmNvbS9tYWNyb3Mvcy9BS2Z5Y2J6blRwam1DcmMzdXg1NzBxSXNDVjJYdzZyYmF3XzZNQU15VHJsRzRPVmh5XzdQb3VpVkpWeUFPX3ZGS0s2aFJfcGQvZXhlYw==";
 
+  // Alternar visibilidade do CPF (Olhinho)
+  if (toggleCpfBtn && bauCpfInput) {
+    toggleCpfBtn.addEventListener('click', (e) => {
+      e.stopPropagation(); // Evita disparar partículas de clique extras
+      const isPassword = bauCpfInput.getAttribute('type') === 'password';
+      bauCpfInput.setAttribute('type', isPassword ? 'text' : 'password');
+      toggleCpfBtn.textContent = isPassword ? '🙈' : '👁️';
+    });
+  }
+
+  // Abrir e fechar modal (sem som)
   if (openBauBtn && bauModal) {
     openBauBtn.addEventListener('click', () => {
       bauFeedback.textContent = '';
       bauForm.reset();
+      if (bauCpfInput) bauCpfInput.setAttribute('type', 'password');
+      if (toggleCpfBtn) toggleCpfBtn.textContent = '👁️';
       bauModal.classList.add('active');
       document.body.style.overflow = 'hidden';
-      if (typeof playMagicSound === 'function') playMagicSound();
     });
 
     closeBauBtn.addEventListener('click', () => {
@@ -480,6 +494,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // Envio do formulário de login
   if (bauForm) {
     bauForm.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -491,11 +506,12 @@ document.addEventListener('DOMContentLoaded', () => {
       bauFeedback.textContent = '🔮 Consultando os pergaminhos da guilda...';
       bauSubmitBtn.disabled = true;
 
-     try {
+      try {
         const apiUrl = atob(ENCODED_API_URL);
 
         const response = await fetch(apiUrl, {
           method: 'POST',
+          redirect: 'follow',
           headers: {
             'Content-Type': 'text/plain;charset=utf-8'
           },
