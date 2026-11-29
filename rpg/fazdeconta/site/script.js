@@ -446,37 +446,70 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
  // ==========================================
-  // LOGIN DO BAÚ DO ASSINANTE (VIA GOOGLE SHEETS)
+  // LOGIN DO BAÚ DO ASSINANTE + 1º ACESSO (8 DÍGITOS)
   // ==========================================
   const openBauBtn = document.getElementById('openBauLoginBtn');
   const closeBauBtn = document.getElementById('closeBauLoginModal');
   const bauModal = document.getElementById('bauLoginModal');
+  const bauModalTitle = document.getElementById('bauModalTitle');
+  const bauModalSubtitle = document.getElementById('bauModalSubtitle');
+
+  // Elementos Etapa 1 (Login)
   const bauForm = document.getElementById('bauLoginForm');
   const bauFeedback = document.getElementById('bauLoginFeedback');
   const bauSubmitBtn = document.getElementById('bauSubmitBtn');
-  const toggleCpfBtn = document.getElementById('toggleCpfVisibility');
-  const bauCpfInput = document.getElementById('bauLoginCpf');
+  const toggleSenhaBtn = document.getElementById('toggleSenhaVisibility');
+  const bauSenhaInput = document.getElementById('bauLoginSenha');
 
-  // URL corrigida (com "TrlG") em Base64:
-  const ENCODED_API_URL = "aHR0cHM6Ly9zY3JpcHQuZ29vZ2xlLmNvbS9tYWNyb3Mvcy9BS2Z5Y2J6blRwam1DcmMzdXg1NzBxSXNDVjJYdzZyYmF3XzZNQU15VHJsRzRPVmh5XzdQb3VpVkpWeUFPX3ZGS0s2aFJfcGQvZXhlYw==";
+  // Elementos Etapa 2 (Criar Nova Senha)
+  const bauNewPassForm = document.getElementById('bauNewPasswordForm');
+  const bauNewPassInput = document.getElementById('bauNewPassInput');
+  const bauConfirmPassInput = document.getElementById('bauConfirmPassInput');
+  const toggleNewPassBtn = document.getElementById('toggleNewPassVisibility');
+  const bauNewPassFeedback = document.getElementById('bauNewPassFeedback');
+  const bauSaveNewPassBtn = document.getElementById('bauSaveNewPassBtn');
 
-  // Alternar visibilidade do CPF (Olhinho)
-  if (toggleCpfBtn && bauCpfInput) {
-    toggleCpfBtn.addEventListener('click', (e) => {
-      e.stopPropagation(); // Evita disparar partículas de clique extras
-      const isPassword = bauCpfInput.getAttribute('type') === 'password';
-      bauCpfInput.setAttribute('type', isPassword ? 'text' : 'password');
-      toggleCpfBtn.textContent = isPassword ? '🙈' : '👁️';
-    });
+  let tempLoginNome = "";
+  let tempLoginEmail = "";
+
+ const ENCODED_API_URL = "aHR0cHM6Ly9zY3JpcHQuZ29vZ2xlLmNvbS9tYWNyb3Mvcy9BS2Z5Y2J6ZUpIUmpFeXlNMktwRnJONlQxLXR2eVRJdXVuUmpmdkdweXFreVg5YjdWcHo4U21tNTdKaVE2SzJIcUU0bjEyby9leGVj";
+ 
+  // Função auxiliar para o olhinho de senha
+  function setupPasswordToggle(btn, input) {
+    if (btn && input) {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isPassword = input.getAttribute('type') === 'password';
+        input.setAttribute('type', isPassword ? 'text' : 'password');
+        btn.textContent = isPassword ? '🙈' : '👁️';
+      });
+    }
   }
 
-  // Abrir e fechar modal (sem som)
+  setupPasswordToggle(toggleSenhaBtn, bauSenhaInput);
+  setupPasswordToggle(toggleNewPassBtn, bauNewPassInput);
+
+  // Resetar modal ao abrir
   if (openBauBtn && bauModal) {
     openBauBtn.addEventListener('click', () => {
+      bauModalTitle.textContent = "Baú do Assinante";
+      bauModalSubtitle.textContent = "Digite seu Nome e sua Senha (no 1º acesso, use seu E-mail cadastrado):";
+      
+      bauForm.style.display = 'flex';
+      bauNewPassForm.style.display = 'none';
+      
       bauFeedback.textContent = '';
+      bauNewPassFeedback.textContent = '';
       bauForm.reset();
-      if (bauCpfInput) bauCpfInput.setAttribute('type', 'password');
-      if (toggleCpfBtn) toggleCpfBtn.textContent = '👁️';
+      bauNewPassForm.reset();
+      bauSubmitBtn.disabled = false;
+      bauSaveNewPassBtn.disabled = false;
+
+      if (bauSenhaInput) bauSenhaInput.setAttribute('type', 'password');
+      if (toggleSenhaBtn) toggleSenhaBtn.textContent = '👁️';
+      if (bauNewPassInput) bauNewPassInput.setAttribute('type', 'password');
+      if (toggleNewPassBtn) toggleNewPassBtn.textContent = '👁️';
+
       bauModal.classList.add('active');
       document.body.style.overflow = 'hidden';
     });
@@ -494,13 +527,13 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Envio do formulário de login
+  // Envio Etapa 1: Login
   if (bauForm) {
     bauForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       
       const nome = document.getElementById('bauLoginNome').value;
-      const cpf = document.getElementById('bauLoginCpf').value;
+      const senha = bauSenhaInput.value;
 
       bauFeedback.style.color = '#703893';
       bauFeedback.textContent = '🔮 Consultando os pergaminhos da guilda...';
@@ -512,25 +545,36 @@ document.addEventListener('DOMContentLoaded', () => {
         const response = await fetch(apiUrl, {
           method: 'POST',
           redirect: 'follow',
-          headers: {
-            'Content-Type': 'text/plain;charset=utf-8'
-          },
-          body: JSON.stringify({ login: nome, senha: cpf })
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ acao: 'login', login: nome, senha: senha })
         });
 
         const resultado = await response.json();
 
         if (resultado.autorizado) {
-          bauFeedback.style.color = '#2e8b57';
-          bauFeedback.textContent = '✨ Acesso liberado! Abrindo o Baú...';
-          if (typeof playMagicSound === 'function') playMagicSound();
+          if (resultado.primeiroAcesso) {
+            // Guarda dados temporários e troca para a tela de criar senha
+            tempLoginNome = nome;
+            tempLoginEmail = senha;
 
-          // Salva o passe VIP na sessão do navegador
-          sessionStorage.setItem('fazDeContaVipToken', resultado.token);
+            bauModalTitle.textContent = "Primeiro Acesso! ✨";
+            bauModalSubtitle.textContent = "Crie uma senha pessoal de exatos 8 dígitos para seus próximos acessos:";
+            
+            bauForm.style.display = 'none';
+            bauNewPassForm.style.display = 'flex';
+            bauNewPassInput.focus();
+          } else {
+            // Acesso normal com senha já cadastrada
+            bauFeedback.style.color = '#2e8b57';
+            bauFeedback.textContent = '✨ Acesso liberado! Abrindo o Baú...';
+            if (typeof playMagicSound === 'function') playMagicSound();
 
-          setTimeout(() => {
-            window.location.href = resultado.destino;
-          }, 800);
+            sessionStorage.setItem('fazDeContaVipToken', resultado.token);
+
+            setTimeout(() => {
+              window.location.href = resultado.destino;
+            }, 800);
+          }
         } else {
           bauFeedback.style.color = '#d9534f';
           bauFeedback.textContent = '❌ ' + (resultado.mensagem || 'Dados inválidos.');
@@ -544,4 +588,67 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // Envio Etapa 2: Salvar Nova Senha de 8 Dígitos
+  if (bauNewPassForm) {
+    bauNewPassForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const novaSenha = bauNewPassInput.value.trim();
+      const confirmaSenha = bauConfirmPassInput.value.trim();
+
+      if (novaSenha.length !== 8) {
+        bauNewPassFeedback.style.color = '#d9534f';
+        bauNewPassFeedback.textContent = '❌ A senha precisa ter exatamente 8 dígitos.';
+        return;
+      }
+
+      if (novaSenha !== confirmaSenha) {
+        bauNewPassFeedback.style.color = '#d9534f';
+        bauNewPassFeedback.textContent = '❌ As duas senhas não são iguais.';
+        return;
+      }
+
+      bauNewPassFeedback.style.color = '#703893';
+      bauNewPassFeedback.textContent = '📜 Registrando sua nova senha no livro da guilda...';
+      bauSaveNewPassBtn.disabled = true;
+
+      try {
+        const apiUrl = atob(ENCODED_API_URL);
+
+        const response = await fetch(apiUrl, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            acao: 'definirSenha',
+            login: tempLoginNome,
+            email: tempLoginEmail,
+            novaSenha: novaSenha
+          })
+        });
+
+        const resultado = await response.json();
+
+        if (resultado.sucesso) {
+          bauNewPassFeedback.style.color = '#2e8b57';
+          bauNewPassFeedback.textContent = '✨ Senha salva com sucesso! Abrindo o Baú...';
+          if (typeof playMagicSound === 'function') playMagicSound();
+
+          sessionStorage.setItem('fazDeContaVipToken', resultado.token);
+
+          setTimeout(() => {
+            window.location.href = resultado.destino;
+          }, 900);
+        } else {
+          bauNewPassFeedback.style.color = '#d9534f';
+          bauNewPassFeedback.textContent = '❌ ' + (resultado.mensagem || 'Erro ao salvar senha.');
+          bauSaveNewPassBtn.disabled = false;
+        }
+      } catch (err) {
+        bauNewPassFeedback.style.color = '#d9534f';
+        bauNewPassFeedback.textContent = '❌ Erro de conexão ao salvar senha.';
+        bauSaveNewPassBtn.disabled = false;
+      }
+    });
+  }
 });
