@@ -1,4 +1,5 @@
 document.addEventListener('DOMContentLoaded', () => {
+
   // SINTETIZADOR DE EFEITOS SONOROS (Web Audio API)
   let audioCtx = null;
 
@@ -192,7 +193,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }, 800);
   }
 
-  // 7. Modal de Apoiadores
+  // 7. Modal da Lista de Apoiadores
   const openModalBtn = document.getElementById('openSupportersModal');
   const closeModalBtn = document.getElementById('closeSupportersModal');
   const supportersModal = document.getElementById('supportersModal');
@@ -324,4 +325,124 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   
   updateParallax();
+
+  // 10. ÁREA SEGURA DE APOIADORES (SHA-256 + SALTING ESTÁTICO)
+  
+  const SALT = "FazDeContaRPG_2026_SecretSalt_#Key!";
+
+  // Senhas padrão atuais:
+  // - Apoiadores do Livro: livro2026
+  // - Apoiadores do Insetário: insetario2026
+  // - Clube Faz de Conta RPG: clube2026
+  const supportersConfig = {
+    livro: {
+      title: "Apoiadores do Livro",
+      saltedHash: "0a53f656002f5a6b0c268c34dc41496a7aa8749d63c5c93540cf39a3e6a715f1",
+      driveUrl: "https://drive.google.com/drive/folders/1_D8Kh6WIWpuJY3xHs7egKE6PzcdFiTgc"
+    },
+    insetario: {
+      title: "Apoiadores do Insetário",
+      saltedHash: "0235ad8aa25588ef2db44dcc655f2fe45ed8fcbcac2cb7dfec77b07db3aa6bf9",
+      driveUrl: "https://drive.google.com/drive/folders/1_D8Kh6WIWpuJY3xHs7egKE6PzcdFiTgc"
+    },
+    clube: {
+      title: "Clube Faz de Conta RPG",
+      saltedHash: "6c2db6d1c8c93582103fca5f4625b1bd57fae136f2ca97fece9cb2bbd6313361",
+      driveUrl: "https://drive.google.com/drive/folders/1_D8Kh6WIWpuJY3xHs7egKE6PzcdFiTgc"
+    }
+  };
+
+  const passwordModal = document.getElementById('passwordModal');
+  const closePasswordModal = document.getElementById('closePasswordModal');
+  const supporterModalTitle = document.getElementById('supporterModalTitle');
+  const supporterPasswordForm = document.getElementById('supporterPasswordForm');
+  const supporterPasswordInput = document.getElementById('supporterPasswordInput');
+  const passwordErrorMessage = document.getElementById('passwordErrorMessage');
+  const supporterBtns = document.querySelectorAll('.supporter-btn');
+
+  let activeSupporterType = null;
+
+  supporterBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeSupporterType = btn.getAttribute('data-supporter-type');
+      const config = supportersConfig[activeSupporterType];
+
+      if (config) {
+        supporterModalTitle.textContent = config.title;
+        supporterPasswordInput.value = '';
+        passwordErrorMessage.textContent = '';
+        passwordModal.classList.add('active');
+        document.body.style.overflow = 'hidden';
+        playMagicSound();
+      }
+    });
+  });
+
+  if (closePasswordModal && passwordModal) {
+    closePasswordModal.addEventListener('click', () => {
+      passwordModal.classList.remove('active');
+      document.body.style.overflow = 'auto';
+    });
+
+    passwordModal.addEventListener('click', (e) => {
+      if (e.target === passwordModal) {
+        passwordModal.classList.remove('active');
+        document.body.style.overflow = 'auto';
+      }
+    });
+  }
+
+  // Algoritmo nativo de Hash SHA-256 com suporte a Salting e Unicode Normalization
+  async function generateSaltedHash(password) {
+    const cleanPassword = password.normalize('NFKC').trim().toLowerCase();
+    const saltedInput = cleanPassword + SALT;
+    
+    // Web Crypto API nativa do navegador
+    if (window.crypto && window.crypto.subtle) {
+      const encoder = new TextEncoder();
+      const data = encoder.encode(saltedInput);
+      const hashBuffer = await window.crypto.subtle.digest('SHA-256', data);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    // Algoritmo de fallback se aberto sob protocolos muito restritos
+    let hash = 0;
+    for (let i = 0; i < saltedInput.length; i++) {
+      const char = saltedInput.charCodeAt(i);
+      hash = ((hash << 5) - hash) + char;
+      hash |= 0;
+    }
+    return hash.toString();
+  }
+
+  if (supporterPasswordForm) {
+    supporterPasswordForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const enteredPassword = supporterPasswordInput.value;
+      const config = supportersConfig[activeSupporterType];
+
+      if (!config) return;
+
+      const enteredHash = await generateSaltedHash(enteredPassword);
+
+      if (enteredHash === config.saltedHash) {
+        passwordErrorMessage.style.color = '#2e8b57';
+        passwordErrorMessage.textContent = '✨ Senha correta! Redirecionando...';
+        playMagicSound();
+
+        setTimeout(() => {
+          passwordModal.classList.remove('active');
+          document.body.style.overflow = 'auto';
+          window.open(config.driveUrl, '_blank', 'noopener,noreferrer');
+        }, 800);
+      } else {
+        passwordErrorMessage.style.color = '#d9534f';
+        passwordErrorMessage.textContent = '❌ Senha incorreta. Tente novamente!';
+        supporterPasswordInput.select();
+      }
+    });
+  }
+
 });
