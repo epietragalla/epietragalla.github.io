@@ -1,0 +1,1606 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Loja Oficial • Faz de Conta RPG — Livros, Expansões e Tesouros</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300;400;500;600;700&family=MedievalSharp&family=VT323&display=swap" rel="stylesheet">
+  <style>
+    /* ==========================================================================
+       1. FUNDAMENTOS & TOKENS (DESIGN SYSTEM "GRIMÓRIO ENCANTADO")
+       ========================================================================== */
+    :root {
+      /* Cores Base & Regra 60·30·10 (Creme 60%, Madeira 30%, Ouro 10%) */
+      --fd-color-gold: #f8b42c;
+      --fd-color-gold-hover: #ffd166;
+      --fd-color-gold-glow: rgba(248, 180, 44, 0.35);
+      --fd-color-wood: #2a160d;
+      --fd-color-wood-deep: #1f1811;
+      --fd-color-wood-surface: #3d2013;
+      --fd-color-cream: #fcf8f2;
+      --fd-color-cream-alt: #f7ebe1;
+      --fd-color-papiro: #f4e8c1;
+      --fd-color-papiro-border: #7a5230;
+      --fd-color-papiro-border-dark: #4a3018;
+      --fd-color-purple: #703893;
+      --fd-color-purple-hover: #8645af;
+      --fd-color-green: #2e8b57;
+      --fd-color-green-bg: #eaf7ed;
+      --fd-color-green-border: #92d4a3;
+      --fd-color-green-text: #1e5233;
+      --fd-color-blue: #00a8e8;
+      --fd-color-ruby: #8c2323;
+      --fd-color-ruby-border: #b83b3b;
+      --fd-color-ink: #2d2a26;
+      --fd-color-white: #ffffff;
+
+      /* Tokens Semânticos (Tema Claro - Padrão) */
+      --bg-page: var(--fd-color-cream);
+      --bg-surface: var(--fd-color-white);
+      --bg-surface-alt: var(--fd-color-cream-alt);
+      --bg-header: var(--fd-color-wood);
+      --text-primary: var(--fd-color-ink);
+      --text-secondary: #5c5046;
+      --text-on-wood: var(--fd-color-white);
+      --border-subtle: #ebd4c1;
+      --shadow-card: 0 8px 20px rgba(42, 22, 13, 0.07);
+
+      /* Tipografia */
+      --font-title: 'MedievalSharp', cursive, serif;
+      --font-retro: 'VT323', monospace;
+      --font-ui: 'Fredoka', sans-serif;
+      --font-body: 'Fredoka', sans-serif;
+
+      /* Escala Tipográfica Fluida (clamp) */
+      --text-hero: clamp(2.1rem, 4.8vw, 3.4rem);
+      --text-h2: clamp(1.65rem, 3.4vw, 2.3rem);
+      --text-h3: clamp(1.25rem, 2.2vw, 1.5rem);
+      --text-sub: clamp(1.3rem, 2.6vw, 1.7rem);
+      --text-body: clamp(0.95rem, 1.2vw, 1.05rem);
+
+      /* Espaçamento (Grade de 8px) */
+      --space-1: 8px;
+      --space-2: 16px;
+      --space-3: 24px;
+      --space-4: 32px;
+      --space-5: 40px;
+      --space-6: 48px;
+      --space-8: 64px;
+
+      /* Raios de Borda */
+      --radius-papiro: 6px;
+      --radius-card: 16px;
+      --radius-pill: 50px;
+
+      /* Elevação & Sombras */
+      --shadow-btn-solid: 0 4px 0 rgba(0, 0, 0, 0.28);
+      --shadow-btn-papiro: 0 4px 0 var(--fd-color-papiro-border-dark);
+      --shadow-papiro: 0 10px 25px rgba(0, 0, 0, 0.45), inset 0 0 30px rgba(122, 82, 48, 0.22);
+
+      /* Movimento */
+      --ease-tactile: cubic-bezier(0.2, 0.8, 0.2, 1);
+      --ease-bounce: cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      --dur-fast: 0.15s;
+      --dur-base: 0.25s;
+      --dur-slow: 0.4s;
+
+      --header-height: 68px;
+    }
+
+    /* ==========================================================================
+       MODO ESCURO (CABANA NOTURNA)
+       ========================================================================== */
+    [data-theme="dark"] {
+      --bg-page: #18110c;
+      --bg-surface: #261811;
+      --bg-surface-alt: #20130d;
+      --bg-header: #120a06;
+      --text-primary: #f4ebe1;
+      --text-secondary: #cbbba9;
+      --border-subtle: #4a3018;
+      --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.45);
+      --fd-color-green-bg: #163322;
+      --fd-color-green-border: #2e8b57;
+      --fd-color-green-text: #a8e6c1;
+    }
+
+    /* ==========================================================================
+       2. RESET, ACESSIBILIDADE & BASE
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: calc(var(--header-height) + var(--space-3));
+    }
+
+    body {
+      font-family: var(--font-body);
+      font-weight: 400;
+      font-size: var(--text-body);
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.6;
+      transition: background-color var(--dur-base) ease, color var(--dur-base) ease;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--fd-color-gold);
+      outline-offset: 3px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    h1, h2, h3, h4 {
+      font-family: var(--font-title);
+      line-height: 1.25;
+      letter-spacing: 0.5px;
+    }
+
+    .skip-link {
+      position: absolute;
+      top: -100px;
+      left: var(--space-2);
+      background: var(--fd-color-gold);
+      color: var(--fd-color-wood);
+      font-family: var(--font-ui);
+      font-weight: 700;
+      padding: var(--space-1) var(--space-2);
+      border-radius: var(--radius-papiro);
+      z-index: 3000;
+      text-decoration: none;
+    }
+    .skip-link:focus {
+      top: var(--space-2);
+    }
+
+    /* ==========================================================================
+       3. NAVBAR MADEIRA FIXA
+       ========================================================================== */
+    .store-nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: var(--header-height);
+      background-color: var(--bg-header);
+      border-bottom: 3px solid var(--fd-color-papiro-border);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+    }
+
+    .store-nav__inner {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 var(--space-3);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+    }
+
+    .store-nav__brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--fd-color-gold);
+      font-family: var(--font-title);
+      font-size: 1.35rem;
+      font-weight: bold;
+      text-shadow: 2px 2px 0 #000;
+      min-height: 44px;
+    }
+
+    .store-nav__badge {
+      font-family: var(--font-retro);
+      font-size: 1.1rem;
+      background: var(--fd-color-purple);
+      color: #fff;
+      padding: 2px 8px;
+      border-radius: var(--radius-papiro);
+      border: 1px solid var(--fd-color-gold);
+    }
+
+    .store-nav__links {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      list-style: none;
+    }
+
+    .store-nav__links a {
+      color: var(--text-on-wood);
+      text-decoration: none;
+      font-family: var(--font-ui);
+      font-weight: 600;
+      font-size: 0.92rem;
+      padding: 8px 10px;
+      border-radius: 8px;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      transition: color var(--dur-fast), background-color var(--dur-fast);
+    }
+
+    .store-nav__links a:hover {
+      color: var(--fd-color-gold);
+      background-color: rgba(255, 255, 255, 0.06);
+    }
+
+    .store-nav__actions {
+      display: flex;
+      align-items: center;
+      gap: var(--space-1);
+    }
+
+    .icon-pill-btn {
+      background: var(--fd-color-wood-surface);
+      color: var(--fd-color-gold);
+      border: 2px solid var(--fd-color-gold);
+      border-radius: var(--radius-pill);
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 0.88rem;
+      padding: 8px 14px;
+      min-height: 44px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform var(--dur-fast), background-color var(--dur-fast);
+      position: relative;
+    }
+
+    .icon-pill-btn:hover {
+      transform: translateY(-2px);
+      background: #4e2a19;
+    }
+
+    .cart-count-badge {
+      background: var(--fd-color-gold);
+      color: var(--fd-color-wood);
+      font-family: var(--font-retro);
+      font-size: 1.15rem;
+      padding: 0 7px;
+      border-radius: var(--radius-pill);
+      line-height: 1.2;
+    }
+
+    .hamburger-btn {
+      display: none;
+      background: transparent;
+      border: 2px solid var(--fd-color-gold);
+      border-radius: 8px;
+      width: 44px;
+      height: 44px;
+      cursor: pointer;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .hamburger-btn span {
+      width: 22px;
+      height: 3px;
+      background-color: var(--fd-color-gold);
+      border-radius: 2px;
+      transition: transform var(--dur-base), opacity var(--dur-base);
+    }
+
+    .hamburger-btn[aria-expanded="true"] span:nth-child(1) {
+      transform: translateY(8px) rotate(45deg);
+    }
+    .hamburger-btn[aria-expanded="true"] span:nth-child(2) {
+      opacity: 0;
+    }
+    .hamburger-btn[aria-expanded="true"] span:nth-child(3) {
+      transform: translateY(-8px) rotate(-45deg);
+    }
+
+    /* ==========================================================================
+       4. HERO DA LOJA COM PARALLAX
+       ========================================================================== */
+    .store-hero {
+      position: relative;
+      margin-top: var(--header-height);
+      padding: var(--space-6) var(--space-3);
+      text-align: center;
+      color: #fff;
+      overflow: hidden;
+      border-bottom: 4px solid var(--fd-color-gold);
+    }
+
+    .store-hero__bg {
+      position: absolute;
+      inset: -15% 0;
+      background-color: var(--fd-color-wood);
+      background-image:
+        radial-gradient(circle at 20% 30%, rgba(248, 180, 44, 0.18) 0%, transparent 45%),
+        radial-gradient(circle at 80% 70%, rgba(112, 56, 147, 0.28) 0%, transparent 50%),
+        repeating-linear-gradient(45deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 2px, transparent 2px, transparent 10px);
+      will-change: transform;
+      z-index: 1;
+    }
+
+    .store-hero__overlay {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle, rgba(42, 22, 13, 0.25) 0%, rgba(31, 24, 17, 0.92) 100%);
+      z-index: 2;
+    }
+
+    .store-hero__content {
+      position: relative;
+      z-index: 3;
+      max-width: 820px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-2);
+    }
+
+    .store-hero__title {
+      font-size: var(--text-hero);
+      color: var(--fd-color-gold);
+      text-shadow: 3px 3px 0 #000;
+    }
+
+    .store-hero__subtitle {
+      font-family: var(--font-retro);
+      font-size: var(--text-sub);
+      color: #f4e8c1;
+      max-width: 680px;
+      line-height: 1.3;
+    }
+
+    /* ==========================================================================
+       5. BOTÕES 3D TÁTEIS, TAGS & SELOS
+       ========================================================================== */
+    .fd-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 11px 22px;
+      border-radius: var(--radius-pill);
+      font-family: var(--font-ui);
+      font-size: 0.96rem;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      border: 2px solid transparent;
+      box-shadow: var(--shadow-btn-solid);
+      transition: transform var(--dur-fast) var(--ease-tactile),
+                  box-shadow var(--dur-fast) var(--ease-tactile),
+                  background-color var(--dur-fast) ease;
+      user-select: none;
+    }
+
+    .fd-btn:hover:not(:disabled) {
+      transform: translateY(-3px);
+      box-shadow: 0 7px 0 rgba(0, 0, 0, 0.28), 0 0 16px var(--fd-color-gold-glow);
+    }
+
+    .fd-btn:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 0 0 rgba(0, 0, 0, 0.28);
+    }
+
+    .fd-btn--primary {
+      background-color: var(--fd-color-purple);
+      color: #ffffff;
+    }
+    .fd-btn--primary:hover:not(:disabled) {
+      background-color: var(--fd-color-purple-hover);
+    }
+
+    .fd-btn--gold {
+      background-color: var(--fd-color-gold);
+      color: var(--fd-color-wood);
+      border-color: var(--fd-color-papiro-border-dark);
+      box-shadow: var(--shadow-btn-papiro);
+    }
+    .fd-btn--gold:hover:not(:disabled) {
+      background-color: var(--fd-color-gold-hover);
+      box-shadow: 0 6px 0 var(--fd-color-papiro-border-dark), 0 0 16px var(--fd-color-gold-glow);
+    }
+    .fd-btn--gold:active:not(:disabled) {
+      box-shadow: 0 0 0 var(--fd-color-papiro-border-dark);
+    }
+
+    .fd-btn--green {
+      background-color: var(--fd-color-green);
+      color: #ffffff;
+    }
+    .fd-btn--green:hover:not(:disabled) {
+      background-color: #36a165;
+    }
+
+    .fd-btn--outline {
+      background-color: transparent;
+      color: var(--text-primary);
+      border-color: var(--text-primary);
+      box-shadow: 0 4px 0 var(--border-subtle);
+    }
+    .fd-btn--outline:hover:not(:disabled) {
+      background-color: rgba(248, 180, 44, 0.14);
+      border-color: var(--fd-color-gold);
+    }
+
+    .fd-btn--danger {
+      background-color: var(--fd-color-ruby);
+      color: #ffffff;
+      border-color: var(--fd-color-ruby-border);
+      box-shadow: 0 4px 0 #420f0f;
+    }
+
+    .fd-seal {
+      font-family: var(--font-retro);
+      font-size: 1.25rem;
+      letter-spacing: 1px;
+      background: var(--fd-color-purple);
+      color: #fff;
+      padding: 4px 14px;
+      border: 2px solid var(--fd-color-gold);
+      border-radius: var(--radius-papiro);
+      box-shadow: 3px 3px 0 var(--fd-color-papiro-border-dark);
+      display: inline-block;
+    }
+
+    .fd-tag {
+      font-family: var(--font-ui);
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .fd-tag--new { background: var(--fd-color-green); color: #fff; }
+    .fd-tag--purple { background: var(--fd-color-purple); color: #fff; }
+    .fd-tag--info { background: #e0f4fc; color: #006691; }
+    .fd-tag--gold { background: var(--fd-color-gold); color: var(--fd-color-wood); }
+
+    /* ==========================================================================
+       6. CONTROLES DA LOJA (BUSCA & CHIPS DE CATEGORIA)
+       ========================================================================== */
+    .store-section {
+      padding: var(--space-6) var(--space-3);
+      flex: 1;
+    }
+
+    .store-container {
+      max-width: 1160px;
+      margin: 0 auto;
+    }
+
+    .store-toolbar {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+      margin-bottom: var(--space-4);
+      background: var(--bg-surface);
+      border: 3px solid var(--border-subtle);
+      border-radius: var(--radius-card);
+      padding: var(--space-3);
+      box-shadow: var(--shadow-card);
+    }
+
+    .store-toolbar__top {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .search-input-wrap {
+      flex: 1;
+      min-width: 260px;
+      position: relative;
+    }
+
+    .search-input {
+      width: 100%;
+      min-height: 46px;
+      padding: 10px 18px;
+      border: 2px solid var(--border-subtle);
+      border-radius: var(--radius-pill);
+      font-family: var(--font-body);
+      font-size: 0.98rem;
+      background: var(--bg-page);
+      color: var(--text-primary);
+      transition: border-color var(--dur-fast), box-shadow var(--dur-fast);
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: var(--fd-color-gold);
+      box-shadow: 0 0 0 3px var(--fd-color-gold-glow);
+    }
+
+    .chip-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .fd-chip {
+      background: var(--bg-page);
+      color: var(--text-primary);
+      border: 2px solid var(--border-subtle);
+      border-radius: var(--radius-pill);
+      padding: 8px 16px;
+      min-height: 44px;
+      font-family: var(--font-ui);
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all var(--dur-fast);
+    }
+
+    .fd-chip:hover {
+      border-color: var(--fd-color-gold);
+      transform: translateY(-2px);
+    }
+
+    .fd-chip.is-active {
+      background: var(--fd-color-purple);
+      color: #fff;
+      border-color: var(--fd-color-purple);
+      box-shadow: 0 4px 10px rgba(112, 56, 147, 0.35);
+    }
+
+    /* ==========================================================================
+       7. GRADE DE PRODUTOS (CARDS DE TESOURO)
+       ========================================================================== */
+    .products-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
+      gap: var(--space-3);
+    }
+
+    .product-card {
+      background: var(--bg-surface);
+      border: 3px solid var(--border-subtle);
+      border-radius: var(--radius-card);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: var(--shadow-card);
+      transition: transform var(--dur-base) var(--ease-tactile),
+                  border-color var(--dur-base),
+                  box-shadow var(--dur-base);
+      animation: fadeUp var(--dur-slow) ease-out;
+    }
+
+    .product-card:hover {
+      transform: translateY(-6px);
+      border-color: var(--fd-color-gold);
+      box-shadow: 0 12px 26px var(--fd-color-gold-glow);
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .product-card__cover {
+      background: radial-gradient(circle, var(--fd-color-wood-surface) 0%, var(--fd-color-wood) 100%);
+      padding: var(--space-3);
+      text-align: center;
+      position: relative;
+      border-bottom: 3px solid var(--fd-color-gold);
+      min-height: 165px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .product-card__emoji {
+      font-size: 3.6rem;
+      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45));
+      transition: transform var(--dur-base) var(--ease-bounce);
+    }
+
+    .product-card:hover .product-card__emoji {
+      transform: scale(1.12) rotate(-4deg);
+    }
+
+    .product-card__badges {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .product-card__body {
+      padding: var(--space-3);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .product-card__title {
+      font-size: 1.4rem;
+      color: var(--text-primary);
+    }
+
+    .product-card__desc {
+      font-size: 0.94rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      flex: 1;
+    }
+
+    .product-card__specs {
+      background: var(--bg-page);
+      border: 1px dashed var(--fd-color-papiro-border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: space-between;
+    }
+
+    .product-card__footer {
+      padding: 0 var(--space-3) var(--space-3);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .product-card__price-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      border-top: 1px dashed var(--border-subtle);
+      padding-top: 12px;
+    }
+
+    .product-card__price {
+      font-family: var(--font-retro);
+      font-size: 1.85rem;
+      color: var(--fd-color-green);
+      letter-spacing: 0.5px;
+    }
+    [data-theme="dark"] .product-card__price {
+      color: #5cd68d;
+    }
+
+    .product-card__format {
+      font-family: var(--font-ui);
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .product-card__actions {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+    }
+
+    /* ==========================================================================
+       8. BANNER PROMOCIONAL CLUBE FAZ DE CONTA
+       ========================================================================== */
+    .club-banner {
+      margin-top: var(--space-6);
+      background-color: var(--fd-color-green-bg);
+      border: 2px dashed var(--fd-color-green-border);
+      border-radius: var(--radius-card);
+      padding: var(--space-4);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      color: var(--fd-color-green-text);
+    }
+
+    .club-banner__info {
+      max-width: 680px;
+    }
+
+    .club-banner__info h2 {
+      font-size: var(--text-h2);
+      margin: 6px 0;
+    }
+
+    /* ==========================================================================
+       9. MODAIS (DETALHES DO PERGAMINHO & CARRINHO / SACOLA)
+       ========================================================================== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(31, 24, 17, 0.85);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 2000;
+    }
+
+    .modal-overlay.is-open {
+      display: flex;
+      animation: fadeUp 0.25s ease-out;
+    }
+
+    /* Modal Pergaminho de Detalhes */
+    .parchment-modal {
+      background-color: var(--fd-color-papiro);
+      color: var(--fd-color-ink);
+      border: 6px solid var(--fd-color-papiro-border);
+      outline: 3px solid var(--fd-color-papiro-border-dark);
+      border-radius: var(--radius-papiro);
+      box-shadow: var(--shadow-papiro);
+      max-width: 580px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: var(--space-4) var(--space-3);
+      position: relative;
+    }
+
+    .parchment-modal::before,
+    .parchment-modal::after {
+      content: "";
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      background: var(--fd-color-wood);
+      border: 3px solid var(--fd-color-papiro-border);
+    }
+    .parchment-modal::before { top: -9px; left: -9px; }
+    .parchment-modal::after { bottom: -9px; right: -9px; }
+
+    /* Drawer / Modal do Carrinho */
+    .cart-modal {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border: 4px solid var(--fd-color-gold);
+      border-radius: var(--radius-card);
+      max-width: 540px;
+      width: 100%;
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+    }
+
+    .cart-modal__header {
+      background: var(--fd-color-wood);
+      color: var(--fd-color-gold);
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 3px solid var(--fd-color-papiro-border);
+    }
+
+    .cart-modal__body {
+      padding: 20px;
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .cart-item {
+      background: var(--bg-page);
+      border: 2px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .cart-item__qty {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .qty-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 2px solid var(--fd-color-wood);
+      background: var(--fd-color-gold);
+      color: var(--fd-color-wood);
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+
+    .cart-modal__footer {
+      padding: 16px 20px;
+      background: var(--bg-surface-alt);
+      border-top: 2px dashed var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .close-btn {
+      background: rgba(255, 255, 255, 0.15);
+      border: 2px solid var(--fd-color-gold);
+      color: var(--fd-color-gold);
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      font-size: 1.35rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .parchment-close {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      background: var(--fd-color-wood);
+      color: var(--fd-color-gold);
+      border: 2px solid var(--fd-color-papiro-border);
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      font-size: 1.35rem;
+      cursor: pointer;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--fd-color-wood);
+      color: var(--fd-color-gold);
+      border: 2px solid var(--fd-color-gold);
+      padding: 12px 20px;
+      border-radius: var(--radius-pill);
+      font-family: var(--font-ui);
+      font-weight: 700;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+      transform: translateY(120px);
+      opacity: 0;
+      transition: transform var(--dur-base) var(--ease-bounce), opacity var(--dur-base);
+      z-index: 3000;
+    }
+
+    .toast.is-visible {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    /* Footer */
+    .store-footer {
+      background: var(--bg-header);
+      color: #cbbba9;
+      text-align: center;
+      padding: var(--space-4) var(--space-3);
+      border-top: 4px solid var(--fd-color-gold);
+      font-size: 0.9rem;
+    }
+
+    .store-footer strong {
+      color: var(--fd-color-gold);
+    }
+
+    @media (max-width: 820px) {
+      .hamburger-btn {
+        display: flex;
+      }
+
+      .store-nav__links {
+        display: none;
+        position: absolute;
+        top: var(--header-height);
+        left: 0;
+        width: 100%;
+        background-color: var(--bg-header);
+        flex-direction: column;
+        padding: var(--space-3);
+        border-bottom: 3px solid var(--fd-color-gold);
+      }
+
+      .store-nav__links.is-open {
+        display: flex;
+      }
+
+      .store-nav__links a {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a href="#catalogo" class="skip-link">Pular para o catálogo da loja</a>
+
+  <!-- NAVBAR MADEIRA FIXA -->
+  <header class="store-nav">
+    <div class="store-nav__inner">
+      <a href="index.html" class="store-nav__brand" aria-label="Faz de Conta RPG - Voltar ao Início">
+        <span>🌳🗡️</span>
+        <span>Faz de Conta RPG</span>
+        <span class="store-nav__badge">LOJA</span>
+      </a>
+
+      <nav aria-label="Navegação da Loja">
+        <ul class="store-nav__links" id="navMenu">
+          <li><a href="index.html">Site Principal</a></li>
+          <li><a href="#catalogo">Catálogo</a></li>
+          <li><a href="#clube-info">Clube Mensal</a></li>
+          <li><a href="escudo-faz-de-conta-basico.html">Escudo Digital</a></li>
+        </ul>
+      </nav>
+
+      <div class="store-nav__actions">
+        <button type="button" class="icon-pill-btn" id="openCartBtn" aria-label="Abrir sacola de compras">
+          <span>🎒</span>
+          <span>Sacola</span>
+          <span class="cart-count-badge" id="cartCount">0</span>
+        </button>
+
+        <button type="button" class="icon-pill-btn" id="themeToggle" aria-label="Alternar entre modo claro e noturno">
+          <span id="themeIcon">🌙</span>
+        </button>
+
+        <button type="button" class="hamburger-btn" id="hamburgerBtn" aria-label="Abrir menu" aria-expanded="false" aria-controls="navMenu">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- HERO DA LOJA -->
+  <section class="store-hero">
+    <div class="store-hero__bg" id="heroParallax" aria-hidden="true"></div>
+    <div class="store-hero__overlay" aria-hidden="true"></div>
+    <div class="store-hero__content">
+      <span class="fd-seal">MERCADO DE VILA VELHA • ITENS AVULSOS</span>
+      <h1 class="store-hero__title">Loja do Faz de Conta RPG</h1>
+      <p class="store-hero__subtitle">Livros de regras, a expansão Insetário, livros-jogos solo, contos ilustrados, mapas e miniaturas para suas aventuras em família.</p>
+    </div>
+  </section>
+
+  <!-- CATÁLOGO DE PRODUTOS -->
+  <main class="store-section" id="catalogo">
+    <div class="store-container">
+      <!-- Barra de Busca e Filtros -->
+      <div class="store-toolbar" role="region" aria-label="Filtros do catálogo">
+        <div class="store-toolbar__top">
+          <div class="search-input-wrap">
+            <label for="searchInput" class="skip-link">Buscar item na loja</label>
+            <input type="search" id="searchInput" class="search-input" placeholder="🔍 Buscar livro, insetário, aventura solo, mapa ou miniatura...">
+          </div>
+          <span id="resultsCounter" style="font-family: var(--font-retro); font-size: 1.25rem; color: var(--text-secondary);">
+            Mostrando 8 tesouros
+          </span>
+        </div>
+
+        <div class="chip-bar" role="group" aria-label="Filtrar por categoria">
+          <button type="button" class="fd-chip is-active" data-category="todos">✨ Todos</button>
+          <button type="button" class="fd-chip" data-category="livros">📘 Livros &amp; Regras</button>
+          <button type="button" class="fd-chip" data-category="solo">🧭 Livros-Jogos</button>
+          <button type="button" class="fd-chip" data-category="contos">📜 Contos</button>
+          <button type="button" class="fd-chip" data-category="mapas">🗺️ Mapas &amp; Grids</button>
+          <button type="button" class="fd-chip" data-category="miniaturas">♟️ Miniaturas</button>
+        </div>
+      </div>
+
+      <!-- Grade de Cards de Produtos -->
+      <div class="products-grid" id="productsGrid"></div>
+
+      <!-- Banner Convite Clube Faz de Conta -->
+      <aside class="club-banner" id="clube-info">
+        <div class="club-banner__info">
+          <span class="fd-tag fd-tag--new">👑 Assinatura Mensal</span>
+          <h2>Prefere receber novidades todos os meses?</h2>
+          <p>No <strong>Clube Faz de Conta RPG</strong> você recebe aventuras inéditas, mapas, miniaturas e acesso ao Escudo do Mestre Avançado por R$ 20/mês.</p>
+        </div>
+        <a href="index.html#clube" class="fd-btn fd-btn--green">Conhecer o Clube RPG</a>
+      </aside>
+    </div>
+  </main>
+
+  <!-- MODAL DE DETALHES DO PRODUTO (ESTILO PERGAMINHO) -->
+  <div class="modal-overlay" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+    <div class="parchment-modal">
+      <button type="button" class="parchment-close" id="closeDetailModal" aria-label="Fechar detalhes">&times;</button>
+      <span class="fd-seal" id="detailCategory">CATEGORIA</span>
+      <div style="text-align:center; font-size:4rem; margin:14px 0 6px;" id="detailEmoji">📘</div>
+      <h2 id="detailTitle" style="font-size:1.75rem; color:var(--fd-color-wood); text-align:center; margin-bottom:12px;">Título do Produto</h2>
+      <p id="detailFullDesc" style="font-size:1rem; line-height:1.65; margin-bottom:16px;"></p>
+
+      <div style="background:rgba(255,255,255,0.55); border:2px dashed var(--fd-color-papiro-border); border-radius:10px; padding:14px; margin-bottom:18px;">
+        <strong style="display:block; margin-bottom:6px; color:var(--fd-color-wood);">📦 O que acompanha este item:</strong>
+        <ul id="detailIncludes" style="list-style:none; display:flex; flex-direction:column; gap:6px; font-size:0.94rem;"></ul>
+      </div>
+
+      <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+        <div>
+          <span style="display:block; font-size:0.82rem; color:var(--fd-color-papiro-border-dark); font-weight:600;" id="detailFormat">Formato Digital</span>
+          <span id="detailPrice" style="font-family:var(--font-retro); font-size:2rem; color:var(--fd-color-green);">R$ 0,00</span>
+        </div>
+        <button type="button" class="fd-btn fd-btn--gold" id="detailAddBtn">🎒 Adicionar à Sacola</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DO CARRINHO / SACOLA DE TESOUROS -->
+  <div class="modal-overlay" id="cartModal" role="dialog" aria-modal="true" aria-labelledby="cartHeading">
+    <div class="cart-modal">
+      <div class="cart-modal__header">
+        <h2 id="cartHeading" style="font-size:1.45rem;">🎒 Sua Sacola de Tesouros</h2>
+        <button type="button" class="close-btn" id="closeCartModal" aria-label="Fechar sacola">&times;</button>
+      </div>
+
+      <div class="cart-modal__body" id="cartItemsContainer"></div>
+
+      <div class="cart-modal__footer">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-family:var(--font-ui); font-weight:600; font-size:1.05rem;">Total da Aventura:</span>
+          <span id="cartTotal" style="font-family:var(--font-retro); font-size:1.95rem; color:var(--fd-color-green);">R$ 0,00</span>
+        </div>
+        <button type="button" class="fd-btn fd-btn--gold" id="checkoutBtn" style="width:100%;">
+          ✨ Finalizar Pedido
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="store-footer">
+    <p><strong>Faz de Conta RPG</strong> • Loja Oficial da Terra da Chuva Miúda • Um Grande RPG para Pequeninos!</p>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">Item adicionado à sacola!</div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      /* ========================================================================
+         1. CATÁLOGO DE PRODUTOS AVULSOS DO FAZ DE CONTA RPG
+         ======================================================================== */
+      const products = [
+        {
+          id: 'livro-regras',
+          title: 'Livro Básico de Regras — Faz de Conta RPG',
+          category: 'livros',
+          categoryLabel: 'Livro de Regras',
+          badge: 'Essencial',
+          badgeClass: 'fd-tag--gold',
+          emoji: '📘',
+          format: 'PDF Ilustrado + Fichas',
+          pages: 'Edição Completa',
+          price: 39.90,
+          shortDesc: 'Tudo o que famílias, pais e educadores precisam para criar heróis mirins e narrar aventuras sem violência.',
+          fullDesc: 'O livro básico completo do Faz de Conta RPG! Com sistema intuitivo baseado em dados D6, criação rápida de personagens (Guerreiro, Fada, Mago, Explorador e mais), regras de combate lúdico onde ninguém morre e guia completo para narradores iniciantes.',
+          includes: [
+            '✔ Livro digital completo em alta resolução (PDF)',
+            '✔ Fichas de personagens ilustradas para imprimir',
+            '✔ Aventura introdutória pronta para jogar',
+            '✔ Guia pedagógico para pais e professores'
+          ]
+        },
+        {
+          id: 'expansao-insetario',
+          title: 'Insetário — Livro de Expansão',
+          category: 'livros',
+          categoryLabel: 'Expansão Oficial',
+          badge: 'Expansão',
+          badgeClass: 'fd-tag--purple',
+          emoji: '🪲',
+          format: 'PDF Ilustrado',
+          pages: 'Bestiário & Regras',
+          price: 29.90,
+          shortDesc: 'Conheça todos os Insetos Gigantes da Terra da Chuva Miúda, suas variantes Operário, Soldado e Chefão.',
+          fullDesc: 'A expansão oficial que cataloga as criaturas transformadas pela nuvem mágica do Reino dos Gigantes! Traz fichas detalhadas, poderes especiais, táticas de combate, novos tesouros e ganchos de aventura para cada inseto.',
+          includes: [
+            '✔ Catálogo ilustrado de Insetos Gigantes',
+            '✔ Atributos para Operário, Soldado e Chefão',
+            '✔ Novas cartas de tesouro e itens mágicos',
+            '✔ Tabelas extras de encontros na floresta'
+          ]
+        },
+        {
+          id: 'solo-biblioteca',
+          title: 'Livro-Jogo Solo: O Resgate na Biblioteca',
+          category: 'solo',
+          categoryLabel: 'Livro-Jogo Solo',
+          badge: 'Solo Interativo',
+          badgeClass: 'fd-tag--purple',
+          emoji: '📖',
+          format: 'HTML Interativo + PDF',
+          pages: '130 Referências',
+          price: 19.90,
+          shortDesc: 'Aventura solo sem precisar de mestre! Explore a Biblioteca de Vila Velha e salve o Mago Ancião Zaimen.',
+          fullDesc: 'Uma aventura estilo livro-jogo com 130 referências numeradas onde suas escolhas definem o rumo da história. Inclui versão digital interativa com salvamento automático de progresso e histórico de decisões.',
+          includes: [
+            '✔ Versão Web/Mobile interativa (HTML)',
+            '✔ Versão em PDF diagramada para leitura offline',
+            '✔ Sistema de inventário e enigmas mágicos',
+            '✔ Não precisa de dados ou narrador'
+          ]
+        },
+        {
+          id: 'solo-cavernas',
+          title: 'Livro-Jogo Solo: O Segredo das Cavernas sem Luz',
+          category: 'solo',
+          categoryLabel: 'Livro-Jogo Solo',
+          badge: 'Novo',
+          badgeClass: 'fd-tag--new',
+          emoji: '🦇',
+          format: 'HTML Interativo + PDF',
+          pages: '120 Referências',
+          price: 19.90,
+          shortDesc: 'Acenda sua lanterna de vaga-lumes e desvende os mistérios subterrâneos sob a Terra da Chuva Miúda.',
+          fullDesc: 'Embarque em uma expedição solo pelos túneis cristalinos das Cavernas sem Luz. Enfrente desafios de lógica, ajude criaturas amigáveis e encontre relíquias esquecidas.',
+          includes: [
+            '✔ 120 passagens com múltiplos finais',
+            '✔ Versão interativa para celular, tablet e PC',
+            '✔ PDF pronto para impressão',
+            '✔ Mapa ilustrado das galerias'
+          ]
+        },
+        {
+          id: 'contos-vila-velha',
+          title: 'Contos da Terra da Chuva Miúda (Vol. 1)',
+          category: 'contos',
+          categoryLabel: 'Contos Ilustrados',
+          badge: 'Leitura em Família',
+          badgeClass: 'fd-tag--info',
+          emoji: '📜',
+          format: 'eBook PDF + Áudio',
+          pages: '5 Histórias',
+          price: 16.90,
+          shortDesc: 'Cinco contos encantadores para ler antes de dormir e mergulhar na história de Vila Velha e seus heróis.',
+          fullDesc: 'Coletânea de contos narrativos ambientados no universo do Faz de Conta RPG, perfeitos para leitura compartilhada entre pais e filhos, apresentando os personagens icônicos e valores de amizade e cooperação.',
+          includes: [
+            '✔ 5 contos ilustrados em formato PDF',
+            '✔ Ganchos de aventura ao final de cada conto',
+            '✔ Ilustrações coloridas em página inteira'
+          ]
+        },
+        {
+          id: 'pacote-mapas',
+          title: 'Pacote de Mapas & Grids Táticos — Reino Completo',
+          category: 'mapas',
+          categoryLabel: 'Mapas & Grids',
+          badge: 'Imprimível A4/A3',
+          badgeClass: 'fd-tag--info',
+          emoji: '🗺️',
+          format: 'PDF + PNG Alta Res.',
+          pages: '12 Mapas',
+          price: 22.90,
+          shortDesc: 'Mapas quadriculados prontos para imprimir ou usar em TV/tablet: Vila Velha, Floresta Densa, Farol e mais.',
+          fullDesc: 'Conjunto com 12 mapas táticos ilustrados no grid oficial do Faz de Conta RPG. Inclui versões prontas para impressão em folhas A4 divididas e arquivos em alta resolução para mesas virtuais.',
+          includes: [
+            '✔ 12 cenários diferentes da Terra da Chuva Miúda',
+            '✔ Versão dividida em A4 para colar e montar',
+            '✔ Arquivos PNG sem grade e com grade',
+            '✔ Marcadores de portas, baús e armadilhas'
+          ]
+        },
+        {
+          id: 'miniaturas-herois-insetos',
+          title: 'Kit de Miniaturas de Papel — Heróis & Insetos',
+          category: 'miniaturas',
+          categoryLabel: 'Miniaturas',
+          badge: 'Recorte & Monte',
+          badgeClass: 'fd-tag--new',
+          emoji: '♟️',
+          format: 'PDF para Impressão',
+          pages: '+45 Miniaturas',
+          price: 14.90,
+          shortDesc: 'Mais de 45 miniaturas frente e verso de heróis, NPCs e todos os 15 Insetos Gigantes com bases.',
+          fullDesc: 'Dê vida ao seu tabuleiro! Arquivo organizado para impressão em papel cartão ou sulfite, com frente e verso ilustrados de todas as classes de heróis e todos os insetos do bestiário.',
+          includes: [
+            '✔ 16 miniaturas de jovens heróis e aliados',
+            '✔ 30 miniaturas de Insetos Gigantes (Operário a Chefão)',
+            '✔ Bases dobráveis coloridas',
+            '✔ Tokens de status (Sono, Agarro, Queimadura)'
+          ]
+        },
+        {
+          id: 'combo-iniciante',
+          title: 'Baú Completo do Aventureiro (Combo Digital)',
+          category: 'livros',
+          categoryLabel: 'Combo Especial',
+          badge: 'Mais Vendido',
+          badgeClass: 'fd-tag--gold',
+          emoji: '🧰',
+          format: 'Pacote Completo',
+          pages: '4 Produtos',
+          price: 79.90,
+          shortDesc: 'Leve o Livro Básico, a Expansão Insetário, o Pacote de Mapas e o Kit de Miniaturas com desconto.',
+          fullDesc: 'O pacote definitivo para montar sua mesa de Faz de Conta RPG hoje mesmo! Reúne os quatro materiais essenciais com economia especial para famílias e escolas.',
+          includes: [
+            '✔ Livro Básico de Regras Completo',
+            '✔ Expansão Insetário',
+            '✔ Pacote com 12 Mapas & Grids',
+            '✔ Kit com +45 Miniaturas para recortar'
+          ]
+        }
+      ];
+
+      /* ========================================================================
+         2. RENDERIZAÇÃO DA VITRINE, FILTROS & BUSCA
+         ======================================================================== */
+      const gridEl = document.getElementById('productsGrid');
+      const searchInput = document.getElementById('searchInput');
+      const resultsCounter = document.getElementById('resultsCounter');
+      const categoryChips = document.querySelectorAll('.fd-chip');
+
+      let activeCategory = 'todos';
+      let searchQuery = '';
+
+      function formatBRL(val) {
+        return val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      }
+
+      function renderProducts() {
+        const filtered = products.filter(p => {
+          const matchCat = activeCategory === 'todos' || p.category === activeCategory;
+          const q = searchQuery.trim().toLowerCase();
+          const matchText = !q ||
+            p.title.toLowerCase().includes(q) ||
+            p.shortDesc.toLowerCase().includes(q) ||
+            p.categoryLabel.toLowerCase().includes(q);
+          return matchCat && matchText;
+        });
+
+        resultsCounter.textContent = filtered.length === 1
+          ? 'Mostrando 1 tesouro'
+          : `Mostrando ${filtered.length} tesouros`;
+
+        if (filtered.length === 0) {
+          gridEl.innerHTML = `
+            <div style="grid-column:1/-1; text-align:center; padding:48px 20px; background:var(--bg-surface); border:2px dashed var(--border-subtle); border-radius:var(--radius-card);">
+              <div style="font-size:3rem; margin-bottom:8px;">🔍</div>
+              <h3>Nenhum tesouro encontrado</h3>
+              <p style="color:var(--text-secondary); margin-top:6px;">Tente buscar por outro termo ou selecione a categoria "Todos".</p>
+            </div>
+          `;
+          return;
+        }
+
+        gridEl.innerHTML = filtered.map(prod => `
+          <article class="product-card">
+            <div>
+              <div class="product-card__cover">
+                <div class="product-card__badges">
+                  <span class="fd-tag ${prod.badgeClass}">${prod.badge}</span>
+                  <span class="fd-tag" style="background:rgba(0,0,0,0.45); color:#f4e8c1;">${prod.categoryLabel}</span>
+                </div>
+                <div class="product-card__emoji" aria-hidden="true">${prod.emoji}</div>
+              </div>
+
+              <div class="product-card__body">
+                <h3 class="product-card__title">${prod.title}</h3>
+                <p class="product-card__desc">${prod.shortDesc}</p>
+                <div class="product-card__specs">
+                  <span>📄 ${prod.pages}</span>
+                  <span>📦 ${prod.format}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="product-card__footer">
+              <div class="product-card__price-row">
+                <span class="product-card__price">${formatBRL(prod.price)}</span>
+                <span class="product-card__format">Entrega Digital</span>
+              </div>
+              <div class="product-card__actions">
+                <button type="button" class="fd-btn fd-btn--gold" data-add="${prod.id}">
+                  🎒 Comprar
+                </button>
+                <button type="button" class="fd-btn fd-btn--outline" data-detail="${prod.id}" aria-label="Ver detalhes de ${prod.title}">
+                  📜 Detalhes
+                </button>
+              </div>
+            </div>
+          </article>
+        `).join('');
+
+        // Eventos dos botões nos cards
+        gridEl.querySelectorAll('[data-add]').forEach(btn => {
+          btn.addEventListener('click', () => addToCart(btn.getAttribute('data-add')));
+        });
+
+        gridEl.querySelectorAll('[data-detail]').forEach(btn => {
+          btn.addEventListener('click', () => openDetailModal(btn.getAttribute('data-detail')));
+        });
+      }
+
+      categoryChips.forEach(chip => {
+        chip.addEventListener('click', () => {
+          categoryChips.forEach(c => c.classList.remove('is-active'));
+          chip.classList.add('is-active');
+          activeCategory = chip.getAttribute('data-category');
+          renderProducts();
+        });
+      });
+
+      searchInput.addEventListener('input', (e) => {
+        searchQuery = e.target.value;
+        renderProducts();
+      });
+
+      /* ========================================================================
+         3. MODAL DE DETALHES (PERGAMINHO)
+         ======================================================================== */
+      const detailModal = document.getElementById('detailModal');
+      const closeDetailModalBtn = document.getElementById('closeDetailModal');
+      let currentDetailId = null;
+
+      function openDetailModal(prodId) {
+        const prod = products.find(p => p.id === prodId);
+        if (!prod) return;
+        currentDetailId = prod.id;
+
+        document.getElementById('detailCategory').textContent = prod.categoryLabel.toUpperCase();
+        document.getElementById('detailEmoji').textContent = prod.emoji;
+        document.getElementById('detailTitle').textContent = prod.title;
+        document.getElementById('detailFullDesc').textContent = prod.fullDesc;
+        document.getElementById('detailFormat').textContent = `${prod.format} • ${prod.pages}`;
+        document.getElementById('detailPrice').textContent = formatBRL(prod.price);
+        document.getElementById('detailIncludes').innerHTML = prod.includes.map(i => `<li>${i}</li>`).join('');
+
+        detailModal.classList.add('is-open');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeDetailModal() {
+        detailModal.classList.remove('is-open');
+        document.body.style.overflow = '';
+      }
+
+      closeDetailModalBtn.addEventListener('click', closeDetailModal);
+      detailModal.addEventListener('click', (e) => {
+        if (e.target === detailModal) closeDetailModal();
+      });
+
+      document.getElementById('detailAddBtn').addEventListener('click', () => {
+        if (currentDetailId) {
+          addToCart(currentDetailId);
+          closeDetailModal();
+        }
+      });
+
+      /* ========================================================================
+         4. CARRINHO / SACOLA DE TESOUROS (PERSISTENTE EM LOCALSTORAGE)
+         ======================================================================== */
+      const CART_KEY = 'fazdeconta_loja_sacola';
+      let cart = [];
+
+      try {
+        cart = JSON.parse(localStorage.getItem(CART_KEY)) || [];
+      } catch (e) {
+        cart = [];
+      }
+
+      const cartModal = document.getElementById('cartModal');
+      const openCartBtn = document.getElementById('openCartBtn');
+      const closeCartModalBtn = document.getElementById('closeCartModal');
+      const cartItemsContainer = document.getElementById('cartItemsContainer');
+      const cartTotalEl = document.getElementById('cartTotal');
+      const cartCountEl = document.getElementById('cartCount');
+      const toastEl = document.getElementById('toast');
+      let toastTimer = null;
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('is-visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('is-visible'), 2300);
+      }
+
+      function saveCart() {
+        localStorage.setItem(CART_KEY, JSON.stringify(cart));
+        updateCartUI();
+      }
+
+      function addToCart(prodId) {
+        const prod = products.find(p => p.id === prodId);
+        if (!prod) return;
+
+        const existing = cart.find(item => item.id === prodId);
+        if (existing) {
+          existing.qty += 1;
+        } else {
+          cart.push({ id: prod.id, qty: 1 });
+        }
+        saveCart();
+        showToast(`✨ "${prod.title}" guardado na sacola!`);
+      }
+
+      function changeQty(prodId, delta) {
+        const idx = cart.findIndex(item => item.id === prodId);
+        if (idx === -1) return;
+        cart[idx].qty += delta;
+        if (cart[idx].qty <= 0) {
+          cart.splice(idx, 1);
+        }
+        saveCart();
+      }
+
+      function updateCartUI() {
+        const totalQty = cart.reduce((acc, item) => acc + item.qty, 0);
+        cartCountEl.textContent = totalQty;
+
+        if (cart.length === 0) {
+          cartItemsContainer.innerHTML = `
+            <div style="text-align:center; padding:32px 12px; color:var(--text-secondary);">
+              <div style="font-size:2.8rem; margin-bottom:8px;">🎒</div>
+              <p>Sua sacola de aventureiro está vazia.</p>
+              <p style="font-size:0.88rem; margin-top:4px;">Escolha livros, mapas ou miniaturas no catálogo!</p>
+            </div>
+          `;
+          cartTotalEl.textContent = formatBRL(0);
+          return;
+        }
+
+        let totalPrice = 0;
+        cartItemsContainer.innerHTML = cart.map(item => {
+          const prod = products.find(p => p.id === item.id);
+          if (!prod) return '';
+          const subtotal = prod.price * item.qty;
+          totalPrice += subtotal;
+
+          return `
+            <div class="cart-item">
+              <div style="flex:1;">
+                <strong style="display:block; font-family:var(--font-title); font-size:1.1rem;">${prod.emoji} ${prod.title}</strong>
+                <span style="font-size:0.85rem; color:var(--text-secondary);">${formatBRL(prod.price)} cada</span>
+              </div>
+              <div class="cart-item__qty">
+                <button type="button" class="qty-btn" data-qty-minus="${prod.id}" aria-label="Diminuir quantidade">-</button>
+                <span style="font-family:var(--font-retro); font-size:1.3rem; min-width:22px; text-align:center;">${item.qty}</span>
+                <button type="button" class="qty-btn" data-qty-plus="${prod.id}" aria-label="Aumentar quantidade">+</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        cartTotalEl.textContent = formatBRL(totalPrice);
+
+        cartItemsContainer.querySelectorAll('[data-qty-minus]').forEach(btn => {
+          btn.addEventListener('click', () => changeQty(btn.getAttribute('data-qty-minus'), -1));
+        });
+        cartItemsContainer.querySelectorAll('[data-qty-plus]').forEach(btn => {
+          btn.addEventListener('click', () => changeQty(btn.getAttribute('data-qty-plus'), 1));
+        });
+      }
+
+      openCartBtn.addEventListener('click', () => {
+        updateCartUI();
+        cartModal.classList.add('is-open');
+        document.body.style.overflow = 'hidden';
+      });
+
+      function closeCartModal() {
+        cartModal.classList.remove('is-open');
+        document.body.style.overflow = '';
+      }
+
+      closeCartModalBtn.addEventListener('click', closeCartModal);
+      cartModal.addEventListener('click', (e) => {
+        if (e.target === cartModal) closeCartModal();
+      });
+
+      document.getElementById('checkoutBtn').addEventListener('click', () => {
+        if (cart.length === 0) {
+          showToast('🎒 Adicione pelo menos um item antes de finalizar!');
+          return;
+        }
+        const summary = cart.map(item => {
+          const p = products.find(x => x.id === item.id);
+          return `${item.qty}x ${p.title}`;
+        }).join(', ');
+
+        alert(`🎉 Pedido registrado com sucesso!\n\nItens selecionados:\n${summary}\n\nTotal: ${cartTotalEl.textContent}\n\nConecte este botão ao seu link de checkout (Hotmart, Kiwify, Mercado Pago ou WhatsApp).`);
+      });
+
+      /* ========================================================================
+         5. TEMA CLARO / ESCURO, MENU MOBILE & PARALLAX
+         ======================================================================== */
+      const htmlEl = document.documentElement;
+      const themeToggle = document.getElementById('themeToggle');
+      const themeIcon = document.getElementById('themeIcon');
+
+      themeToggle.addEventListener('click', () => {
+        const isDark = htmlEl.getAttribute('data-theme') === 'dark';
+        const next = isDark ? 'light' : 'dark';
+        htmlEl.setAttribute('data-theme', next);
+        themeIcon.textContent = next === 'dark' ? '☀️' : '🌙';
+      });
+
+      const hamburgerBtn = document.getElementById('hamburgerBtn');
+      const navMenu = document.getElementById('navMenu');
+
+      hamburgerBtn.addEventListener('click', () => {
+        const expanded = hamburgerBtn.getAttribute('aria-expanded') === 'true';
+        hamburgerBtn.setAttribute('aria-expanded', String(!expanded));
+        navMenu.classList.toggle('is-open');
+      });
+
+      navMenu.querySelectorAll('a').forEach(link => {
+        link.addEventListener('click', () => {
+          hamburgerBtn.setAttribute('aria-expanded', 'false');
+          navMenu.classList.remove('is-open');
+        });
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeDetailModal();
+          closeCartModal();
+        }
+      });
+
+      const heroParallax = document.getElementById('heroParallax');
+      const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (heroParallax && !prefersReduced) {
+        window.addEventListener('scroll', () => {
+          window.requestAnimationFrame(() => {
+            const offset = Math.min(window.pageYOffset * 0.3, 140);
+            heroParallax.style.transform = `translate3d(0, ${offset}px, 0)`;
+          });
+        }, { passive: true });
+      }
+
+      // Inicialização
+      renderProducts();
+      updateCartUI();
+    });
+  </script>
+</body>
+</html>
