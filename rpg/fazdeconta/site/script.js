@@ -218,7 +218,23 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // 8. Modal de Carrossel da Galeria
+  // 8. Modal de Carrossel da Galeria + Faixa Horizontal
+  const galleryTrack = document.getElementById('galleryTrack');
+  const galleryScrollPrev = document.getElementById('galleryScrollPrev');
+  const galleryScrollNext = document.getElementById('galleryScrollNext');
+
+  if (galleryTrack && galleryScrollPrev && galleryScrollNext) {
+    galleryScrollNext.addEventListener('click', () => {
+      galleryTrack.scrollBy({ left: 290, behavior: 'smooth' });
+      playMagicSound();
+    });
+
+    galleryScrollPrev.addEventListener('click', () => {
+      galleryTrack.scrollBy({ left: -290, behavior: 'smooth' });
+      playMagicSound();
+    });
+  }
+
   const galleryItems = document.querySelectorAll('.gallery-item');
   const galleryModal = document.getElementById('galleryModal');
   const closeGalleryModal = document.getElementById('closeGalleryModal');

@@ -139,6 +139,7 @@ section {
   min-height: 100vh;
   min-height: 100dvh;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   padding: calc(var(--header-height) + 20px) 20px 40px;
@@ -150,6 +151,8 @@ section {
   width: 100%;
   max-width: 1100px;
   margin: 0 auto;
+  position: relative;
+  z-index: 3;
 }
 
 /* 2. Hero Section */
@@ -671,22 +674,98 @@ section {
   gap: 20px;
 }
 
+.gallery-carousel-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.gallery-grid {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 20px;
+  overflow-x: auto;
+  scroll-behavior: smooth;
+  scroll-snap-type: x mandatory;
+  padding: 12px 4px 18px;
+  width: 100%;
+  scrollbar-width: none; /* Oculta barra no Firefox */
+}
+
+.gallery-grid::-webkit-scrollbar {
+  display: none; /* Oculta barra no Chrome/Safari */
+}
+
 .gallery-item {
+  flex: 0 0 auto; /* Ajusta a largura do card exatamente à proporção da imagem */
+  scroll-snap-align: start;
   position: relative;
   border-radius: var(--radius);
   overflow: hidden;
-  box-shadow: 0 5px 15px rgba(0,0,0,0.1);
-  height: 250px;
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+  height: 220px; /* Altura padrão das miniaturas no carrossel */
+  background-color: var(--bg-papiro); /* Fundo suave caso alguma imagem tenha transparência */
   cursor: pointer;
   border: 3px solid transparent;
   transition: transform 0.3s, border-color 0.3s, box-shadow 0.3s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .gallery-item img {
-  width: 100%;
+  width: auto;
   height: 100%;
-  object-fit: cover;
+  max-width: 340px;
+  object-fit: contain; /* Mostra a imagem inteira na proporção original, sem cortar */
+  display: block;
   transition: transform 0.3s;
+}
+.gallery-nav-btn {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background-color: var(--dark-wood);
+  color: var(--primary-yellow);
+  border: 2px solid var(--primary-yellow);
+  font-size: 1.4rem;
+  font-weight: bold;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.28);
+  transition: transform 0.15s, background-color 0.15s, color 0.15s, box-shadow 0.15s;
+  z-index: 5;
+  user-select: none;
+}
+
+.gallery-nav-btn:hover {
+  background-color: var(--primary-yellow);
+  color: var(--dark-wood);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.28);
+}
+
+.gallery-nav-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 rgba(0, 0, 0, 0.28);
+}
+
+@media (max-width: 600px) {
+  .gallery-item {
+    flex: 0 0 220px;
+    height: 210px;
+  }
+
+  .gallery-nav-btn {
+    width: 44px;
+    height: 44px;
+    font-size: 1.2rem;
+  }
 }
 
 .gallery-zoom-icon {
@@ -1339,84 +1418,19 @@ section {
 }
 
 /* ==========================================
-   PERSONAGENS DECORATIVOS LATERAIS (DESKTOP)
+   PERSONAGENS DECORATIVOS CENTRALIZADOS NA BASE
    ========================================== */
 .section-mascot {
-  display: none; /* Oculto no mobile e tablets */
-  position: absolute;
-  pointer-events: none; /* Não atrapalha cliques nos botões/cards */
-  z-index: 2;
-  width: 220px;
+  display: block;
+  width: clamp(130px, 18vw, 195px);
   height: auto;
-  filter: drop-shadow(0 10px 18px rgba(42, 22, 13, 0.22));
-  transition: transform 0.3s ease;
-}
-
-/* Só exibe em telas largas onde há margem lateral suficiente */
-@media (min-width: 1180px) {
-  .section-mascot {
-    display: block;
-  }
-}
-
-.mascot-bottom-right {
-  bottom: 10px;
-  right: 2%;
-}
-
-.mascot-bottom-left {
-  bottom: 10px;
-  left: 2%;
-}
-
-.mascot-top-right {
-  top: 25px;
-  right: 3%;
-  width: 170px;
+  margin: 32px auto -36px;
+  pointer-events: none;
+  position: relative;
+  z-index: 3;
+  filter: drop-shadow(0 8px 14px rgba(42, 22, 13, 0.25));
 }
 
 .mascot-flip {
   transform: scaleX(-1);
-}
-
-/* ==========================================
-   PERSONAGENS DECORATIVOS LATERAIS (DESKTOP)
-   ========================================== */
-.section-mascot {
-  display: none;
-  position: absolute;
-  pointer-events: none;
-  z-index: 2;
-  width: 220px;
-  height: auto;
-  filter: drop-shadow(0 10px 18px rgba(42, 22, 13, 0.22));
-}
-
-@media (min-width: 1180px) {
-  .section-mascot {
-    display: block;
-  }
-}
-
-/* Meio vertical + Canto Direito */
-.mascot-center-right {
-  top: 50%;
-  right: 2%;
-  transform: translateY(-50%);
-}
-
-/* Meio vertical + Canto Esquerdo */
-.mascot-center-left {
-  top: 50%;
-  left: 2%;
-  transform: translateY(-50%);
-}
-
-/* Variações com espelhamento horizontal (para o personagem olhar para o texto) */
-.mascot-center-right.mascot-flip {
-  transform: translateY(-50%) scaleX(-1);
-}
-
-.mascot-center-left.mascot-flip {
-  transform: translateY(-50%) scaleX(-1);
 }
