@@ -1,4 +1,4 @@
-import { appState, saveState, getActiveProject } from '../state.js';
+import { appState, saveState, getActiveProject, isSheetsConnected } from '../state.js';
 import {
   EASE_SCALE_META,
   getEaseMetaForScore,
@@ -12,13 +12,20 @@ import {
   driveImageCache,
   extractGoogleDriveId,
   fetchDriveImageViaAppsScript,
-  handleScreenImgError
+  handleScreenImgError,
+  clearTaskSessionsInSheets
 } from '../services/sheetsApi.js';
+
+function csvSafeCell(val) {
+  const str = String(val ?? '');
+  const escaped = /^[=+\-@\t\r]/.test(str) ? "'" + str : str;
+  return `"${escaped.replace(/"/g, '""')}"`;
+}
 
 export function selectAnalyticsProject(projectId) {
   appState.analyticsProjectId = projectId;
   const proj = appState.projects.find(p => p.id === projectId) || appState.projects[0];
-  appState.analyticsTaskId = proj.tasks[0]?.id || '';
+  appState.analyticsTaskId = proj?.tasks[0]?.id || '';
   appState.analyticsParticipantId = 'ALL';
   appState.selectedAnalyticsScreenIndex = 0;
   renderAnalytics();
@@ -35,23 +42,57 @@ export function selectAnalyticsParticipant(participantId) {
   renderAnalytics();
 }
 
+function resetAnalyticsEmptyState() {
+  document.getElementById('analytics-task-select').innerHTML = '<option value="">Nenhuma tarefa cadastrada</option>';
+  document.getElementById('analytics-participant-select').innerHTML = '<option value="ALL">Resumo Geral (0)</option>';
+  document.getElementById('participant-detail-banner').classList.add('hidden');
+  document.getElementById('kpi-sessions').textContent = '0';
+  document.getElementById('kpi-success-rate').textContent = '0%';
+  const successCardSub = document.getElementById('kpi-success-rate')?.nextElementSibling;
+  if (successCardSub) successCardSub.textContent = 'Concluíram esta tarefa';
+  document.getElementById('kpi-avg-time').textContent = '0.0s';
+  document.getElementById('kpi-misclick-rate').textContent = '0%';
+  document.getElementById('kpi-ease-emoji').textContent = '😐';
+  document.getElementById('kpi-ease-score').textContent = '—';
+  document.getElementById('kpi-ease-label').textContent = 'Sem avaliações';
+  document.getElementById('heatmap-screen-tabs').innerHTML = '';
+  drawHeatmapForSelectedScreen({ deviceType: 'mobile' }, { screens: [] }, []);
+  renderSessionsLog([]);
+}
+
 export function renderAnalytics() {
   const projSelect = document.getElementById('analytics-project-select');
+
+  if (!appState.projects.length) {
+    projSelect.innerHTML = appState.isSyncingSheets
+      ? '<option value="">Sincronizando da planilha...</option>'
+      : '<option value="">Nenhum projeto na planilha</option>';
+    resetAnalyticsEmptyState();
+    return;
+  }
+
   projSelect.innerHTML = appState.projects.map(p =>
     `<option value="${p.id}" ${p.id === appState.analyticsProjectId ? 'selected' : ''}>${escapeHtml(p.name)}</option>`
   ).join('');
 
   const proj = appState.projects.find(p => p.id === appState.analyticsProjectId) || appState.projects[0];
-  if (!proj) return;
+  if (!proj) {
+    resetAnalyticsEmptyState();
+    return;
+  }
   appState.analyticsProjectId = proj.id;
 
   const taskSelect = document.getElementById('analytics-task-select');
+  if (!proj.tasks.length) {
+    resetAnalyticsEmptyState();
+    return;
+  }
+
   taskSelect.innerHTML = proj.tasks.map((t, idx) =>
     `<option value="${t.id}" ${t.id === appState.analyticsTaskId ? 'selected' : ''}>Tarefa ${idx + 1}: ${escapeHtml(t.title)}</option>`
   ).join('');
 
   const task = proj.tasks.find(t => t.id === appState.analyticsTaskId) || proj.tasks[0];
-  if (!task) return;
   appState.analyticsTaskId = task.id;
 
   const projectSessions = appState.sessions.filter(s => s.projectId === proj.id);
@@ -111,12 +152,13 @@ export function renderAnalytics() {
 
   const totalSessions = filteredSessions.length;
   const completedSessions = filteredSessions.filter(s => s.completed);
+  const directSuccessCount = completedSessions.filter(s => Array.isArray(s.taps) && s.taps.every(t => t.hitHotspot)).length;
   const successRate = totalSessions ? Math.round((completedSessions.length / totalSessions) * 100) : 0;
   const avgTimeMs = totalSessions
     ? filteredSessions.reduce((acc, s) => acc + s.durationMs, 0) / totalSessions
     : 0;
 
-  const allTaps = filteredSessions.flatMap(s => s.taps);
+  const allTaps = filteredSessions.flatMap(s => Array.isArray(s.taps) ? s.taps : []);
   const misclicks = allTaps.filter(t => !t.hitHotspot).length;
   const misclickRate = allTaps.length ? Math.round((misclicks / allTaps.length) * 100) : 0;
 
@@ -128,6 +170,12 @@ export function renderAnalytics() {
 
   document.getElementById('kpi-sessions').textContent = totalSessions;
   document.getElementById('kpi-success-rate').textContent = `${successRate}%`;
+  const successCardSub = document.getElementById('kpi-success-rate')?.nextElementSibling;
+  if (successCardSub) {
+    successCardSub.textContent = totalSessions
+      ? `${directSuccessCount} direto • ${completedSessions.length - directSuccessCount} indireto`
+      : 'Concluíram esta tarefa';
+  }
   document.getElementById('kpi-avg-time').textContent = `${(avgTimeMs / 1000).toFixed(1)}s`;
   document.getElementById('kpi-misclick-rate').textContent = `${misclickRate}%`;
   document.getElementById('kpi-ease-emoji').textContent = easeMeta.emoji;
@@ -178,72 +226,99 @@ export function toggleHeatmapHotspotOverlay() {
 function drawHeatmapForSelectedScreen(proj, task, filteredSessions) {
   const idx = appState.selectedAnalyticsScreenIndex;
   const screen = task.screens[idx];
+  const frameBox = document.getElementById('heatmap-frame-box');
   const imgEl = document.getElementById('heatmap-bg-img');
   const hsBox = document.getElementById('heatmap-hotspot-box');
   const markersLayer = document.getElementById('heatmap-markers-layer');
   const canvas = document.getElementById('heatmap-canvas');
   const ctx = canvas.getContext('2d');
 
+  hsBox.classList.add('hidden');
+  let multiHsLayer = document.getElementById('heatmap-hotspots-layer');
+  if (!multiHsLayer) {
+    multiHsLayer = document.createElement('div');
+    multiHsLayer.id = 'heatmap-hotspots-layer';
+    multiHsLayer.className = 'absolute inset-0 pointer-events-none';
+    frameBox.insertBefore(multiHsLayer, markersLayer);
+  }
+  multiHsLayer.innerHTML = '';
+
   if (!screen) {
+    imgEl.onload = null;
     imgEl.src = 'https://placehold.co/360x720/282A2F/C5C6D0?text=Sem+Telas';
-    hsBox.classList.add('hidden');
     markersLayer.innerHTML = '';
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     return;
   }
 
-  const driveId = extractGoogleDriveId(screen.imageUrl);
-  if (driveId && driveImageCache.has(driveId)) {
-    imgEl.src = driveImageCache.get(driveId);
-  } else {
-    imgEl.onerror = () => handleScreenImgError(imgEl, 'https://placehold.co/360x720/282A2F/C5C6D0?text=Erro+no+Link');
-    imgEl.src = screen.imageUrl;
-    if (driveId && appState.googleSheetsUrl) {
-      fetchDriveImageViaAppsScript(driveId).then(base64Url => {
-        if (base64Url) imgEl.src = base64Url;
-      });
-    }
-  }
-
-  if (appState.showHeatmapHotspot && !screen.isGoal) {
-    hsBox.classList.remove('hidden');
-    hsBox.style.left = screen.hotspot.x + '%';
-    hsBox.style.top = screen.hotspot.y + '%';
-    hsBox.style.width = screen.hotspot.w + '%';
-    hsBox.style.height = screen.hotspot.h + '%';
-  } else {
-    hsBox.classList.add('hidden');
-  }
+  frameBox.style.aspectRatio = proj.deviceType === 'desktop' ? '16 / 10' : '9 / 19.2';
 
   const screenTaps = [];
   filteredSessions.forEach(sess => {
-    sess.taps.forEach((tap, tapIdx) => {
+    (sess.taps || []).forEach((tap, tapIdx) => {
       if (tap.screenId === screen.id || tap.screenIndex === idx) {
         screenTaps.push({ ...tap, order: tapIdx + 1 });
       }
     });
   });
 
-  const w = canvas.width = proj.deviceType === 'desktop' ? 480 : 300;
-  const h = canvas.height = proj.deviceType === 'desktop' ? 300 : 600;
-  ctx.clearRect(0, 0, w, h);
+  const paintHeatmapCanvas = () => {
+    const baseW = proj.deviceType === 'desktop' ? 480 : 300;
+    let baseH = proj.deviceType === 'desktop' ? 300 : 640;
+    if (imgEl.naturalWidth > 0 && imgEl.naturalHeight > 0) {
+      frameBox.style.aspectRatio = `${imgEl.naturalWidth} / ${imgEl.naturalHeight}`;
+      baseH = Math.max(120, Math.round(baseW * (imgEl.naturalHeight / imgEl.naturalWidth)));
+    }
 
-  screenTaps.forEach(tap => {
-    const cx = (tap.x / 100) * w;
-    const cy = (tap.y / 100) * h;
-    const radius = 34;
+    const w = canvas.width = baseW;
+    const h = canvas.height = baseH;
+    ctx.clearRect(0, 0, w, h);
 
-    const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, radius);
-    grad.addColorStop(0, 'rgba(239, 68, 68, 0.78)');
-    grad.addColorStop(0.4, 'rgba(234, 179, 8, 0.55)');
-    grad.addColorStop(0.75, 'rgba(34, 197, 94, 0.28)');
-    grad.addColorStop(1, 'rgba(59, 130, 246, 0)');
+    screenTaps.forEach(tap => {
+      const cx = (tap.x / 100) * w;
+      const cy = (tap.y / 100) * h;
+      const radius = 34;
 
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-    ctx.fill();
-  });
+      const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, radius);
+      grad.addColorStop(0, 'rgba(239, 68, 68, 0.78)');
+      grad.addColorStop(0.4, 'rgba(234, 179, 8, 0.55)');
+      grad.addColorStop(0.75, 'rgba(34, 197, 94, 0.28)');
+      grad.addColorStop(1, 'rgba(59, 130, 246, 0)');
+
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  };
+
+  imgEl.onload = paintHeatmapCanvas;
+
+  const driveId = extractGoogleDriveId(screen.imageUrl);
+  if (driveId && driveImageCache.has(driveId)) {
+    imgEl.src = driveImageCache.get(driveId);
+  } else {
+    imgEl.onerror = () => handleScreenImgError(imgEl, 'https://placehold.co/360x720/282A2F/C5C6D0?text=Erro+no+Link');
+    imgEl.src = screen.imageUrl || 'https://placehold.co/360x720/282A2F/C5C6D0?text=Sem+Imagem';
+    if (driveId && appState.googleSheetsUrl) {
+      fetchDriveImageViaAppsScript(driveId).then(base64Url => {
+        if (base64Url && imgEl.isConnected) imgEl.src = base64Url;
+      });
+    }
+  }
+
+  if (appState.showHeatmapHotspot && !screen.isGoal) {
+    const activeHotspots = (Array.isArray(screen.hotspots) && screen.hotspots.length > 0)
+      ? screen.hotspots
+      : (screen.hotspot ? [screen.hotspot] : []);
+
+    multiHsLayer.innerHTML = activeHotspots.map(hs => `
+      <div class="absolute border-2 border-dashed border-emerald-400 bg-emerald-400/15 pointer-events-none rounded-lg"
+           style="left:${hs.x}%; top:${hs.y}%; width:${hs.w}%; height:${hs.h}%;"></div>
+    `).join('');
+  }
+
+  paintHeatmapCanvas();
 
   markersLayer.innerHTML = '';
   if (appState.showHeatmapMarkers) {
@@ -287,6 +362,12 @@ function renderSessionsLog(filteredSessions) {
     const baseName = formatParticipantDisplay(pId, sess.participantRawName || sess.participantName || `Sessão #${filteredSessions.length - i}`);
     const fullHeaderLabel = `${baseName}  ${dateStr}`;
 
+    const taps = Array.isArray(sess.taps) ? sess.taps : [];
+    const isDirectSuccess = sess.completed && taps.every(t => t.hitHotspot);
+    const statusLabel = sess.completed
+      ? (isDirectSuccess ? 'Sucesso Direto' : 'Sucesso Indireto')
+      : 'Abandonada';
+
     const hasRating = typeof sess.easeRating === 'number' && EASE_SCALE_META[sess.easeRating];
     const ratingBadge = hasRating
       ? `<span class="px-2.5 py-0.5 rounded-full md-label-small inline-flex items-center gap-1"
@@ -296,7 +377,7 @@ function renderSessionsLog(filteredSessions) {
          </span>`
       : '';
 
-    const tapsBadges = sess.taps.map((t, idx) => `
+    const tapsBadges = taps.map((t, idx) => `
       <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium"
             style="background-color: ${t.hitHotspot ? 'var(--md-sys-color-success-container)' : 'var(--md-sys-color-error-container)'};
                    color: ${t.hitHotspot ? 'var(--md-sys-color-on-success-container)' : 'var(--md-sys-color-on-error-container)'};">
@@ -317,7 +398,7 @@ function renderSessionsLog(filteredSessions) {
           <span class="px-2.5 py-0.5 rounded-full md-label-small"
                 style="background-color: ${sess.completed ? 'var(--md-sys-color-success-container)' : 'var(--md-sys-color-error-container)'};
                        color: ${sess.completed ? 'var(--md-sys-color-on-success-container)' : 'var(--md-sys-color-on-error-container)'};">
-            ${sess.completed ? 'Concluído' : 'Incompleto'} • ${(sess.durationMs / 1000).toFixed(1)}s
+            ${statusLabel} • ${(sess.durationMs / 1000).toFixed(1)}s
           </span>
         </div>
       </div>
@@ -370,6 +451,10 @@ export function importParticipantSessionDialog() {
 
 export function exportData(format) {
   const proj = appState.projects.find(p => p.id === appState.analyticsProjectId) || getActiveProject();
+  if (!proj) {
+    showSnackbar('Nenhum projeto selecionado para exportar.');
+    return;
+  }
   const projSessions = appState.sessions.filter(s => s.projectId === proj.id);
 
   if (!projSessions.length) {
@@ -384,29 +469,71 @@ export function exportData(format) {
       `touchmaze-${proj.id}.json`
     );
   } else {
-    const rows = [['project_name', 'device_type', 'participant_id', 'participant_name', 'task_title', 'session_id', 'timestamp', 'completed', 'duration_ms', 'facilidade_nota_1_a_5', 'tap_order', 'screen_number', 'x_percent', 'y_percent', 'time_ms', 'hit_target']];
+    const rows = [[
+      'project_name',
+      'device_type',
+      'participant_id',
+      'participant_name',
+      'task_title',
+      'session_id',
+      'timestamp',
+      'completed',
+      'duration_ms',
+      'facilidade_nota_1_a_5',
+      'tap_order',
+      'screen_number',
+      'x_percent',
+      'y_percent',
+      'time_ms',
+      'hit_target'
+    ]];
+
     projSessions.forEach(s => {
       const pCode = s.participantCode || s.participantId || s.id;
-      s.taps.forEach((t, idx) => {
+      const pName = s.participantRawName || s.participantName || pCode;
+      const taps = Array.isArray(s.taps) ? s.taps : [];
+
+      if (taps.length === 0) {
         rows.push([
-          `"${proj.name.replace(/"/g, '""')}"`,
+          csvSafeCell(proj.name),
           proj.deviceType || 'mobile',
-          `"${String(pCode).replace(/"/g, '""')}"`,
-          `"${(s.participantRawName || s.participantName || pCode).replace(/"/g, '""')}"`,
-          `"${(s.taskTitle || '').replace(/"/g, '""')}"`,
-          s.id,
-          s.timestamp,
+          csvSafeCell(pCode),
+          csvSafeCell(pName),
+          csvSafeCell(s.taskTitle || ''),
+          csvSafeCell(s.id),
+          csvSafeCell(s.timestamp),
           s.completed,
           s.durationMs,
           s.easeRating ?? '',
-          idx + 1,
-          t.screenIndex + 1,
-          t.x,
-          t.y,
-          t.timeSinceStartMs,
-          t.hitHotspot
+          '',
+          '',
+          '',
+          '',
+          '',
+          ''
         ]);
-      });
+      } else {
+        taps.forEach((t, idx) => {
+          rows.push([
+            csvSafeCell(proj.name),
+            proj.deviceType || 'mobile',
+            csvSafeCell(pCode),
+            csvSafeCell(pName),
+            csvSafeCell(s.taskTitle || ''),
+            csvSafeCell(s.id),
+            csvSafeCell(s.timestamp),
+            s.completed,
+            s.durationMs,
+            s.easeRating ?? '',
+            idx + 1,
+            t.screenIndex + 1,
+            t.x,
+            t.y,
+            t.timeSinceStartMs,
+            t.hitHotspot
+          ]);
+        });
+      }
     });
     downloadFile(rows.map(r => r.join(',')).join('\n'), 'text/csv;charset=utf-8;', `touchmaze-${proj.id}.csv`);
   }
@@ -414,9 +541,19 @@ export function exportData(format) {
 }
 
 export function confirmClearSessions() {
-  document.getElementById('dialog-title').textContent = 'Limpar Resultados desta Tarefa?';
+  if (!appState.analyticsProjectId || !appState.analyticsTaskId) {
+    return showSnackbar('Nenhuma tarefa selecionada.');
+  }
+  const connected = isSheetsConnected();
+  document.getElementById('dialog-title').textContent = connected
+    ? 'Limpar Resultados desta Tarefa na Planilha?'
+    : 'Limpar Resultados Locais desta Tarefa?';
   document.getElementById('dialog-body').innerHTML = `
-    <p class="md-body-medium">As sessões locais registradas para a tarefa selecionada serão removidas.</p>
+    <p class="md-body-medium">
+      ${connected
+        ? 'As sessões registradas para a tarefa selecionada serão removidas da aba <strong>Sessoes_e_Toques</strong> e os resumos serão recalculados no Google Sheets.'
+        : 'As sessões armazenadas localmente para a tarefa selecionada serão removidas deste navegador.'}
+    </p>
   `;
   document.getElementById('dialog-actions').innerHTML = `
     <button type="button" onclick="closeDialog()" class="m3-btn m3-btn-text">Cancelar</button>
@@ -426,12 +563,23 @@ export function confirmClearSessions() {
   openDialog();
 }
 
-export function clearCurrentTaskSessions() {
+export async function clearCurrentTaskSessions() {
+  const projectId = appState.analyticsProjectId;
+  const taskId = appState.analyticsTaskId;
+  const connected = isSheetsConnected();
+
   appState.sessions = appState.sessions.filter(
-    s => !(s.projectId === appState.analyticsProjectId && s.taskId === appState.analyticsTaskId)
+    s => !(s.projectId === projectId && s.taskId === taskId)
   );
   saveState();
   closeDialog();
   renderAnalytics();
-  showSnackbar('Sessões locais removidas.');
+
+  if (connected) {
+    showSnackbar('Removendo sessões da planilha...');
+    const res = await clearTaskSessionsInSheets(projectId, taskId);
+    showSnackbar(res && res.ok ? 'Sessões removidas do Google Sheets!' : 'Removido localmente (verifique a conexão com a planilha).');
+  } else {
+    showSnackbar('Sessões locais removidas.');
+  }
 }

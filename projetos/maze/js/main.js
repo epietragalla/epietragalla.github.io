@@ -1,13 +1,16 @@
-import { appState, loadState } from './state.js';
+import { appState, loadState, isSheetsConnected } from './state.js';
 import {
   updateSheetsStatusIndicator,
   openSheetsConfigDialog,
   syncActiveProjectToSheets,
-  pullSessionsFromGoogleSheets
+  pullSessionsFromGoogleSheets,
+  fetchRemoteProjectFromSheets
 } from './services/sheetsApi.js';
 import * as builderView from './views/builderView.js';
 import * as playerView from './views/playerView.js';
 import * as analyticsView from './views/analyticsView.js';
+
+const THEME_STORAGE_KEY = 'touchmaze_m3_theme';
 
 export function openDialog() {
   document.getElementById('m3-dialog-backdrop').classList.remove('hidden');
@@ -29,11 +32,15 @@ export function showSnackbar(message) {
 }
 
 export function applyTheme(theme) {
-  appState.theme = theme;
-  document.documentElement.setAttribute('data-theme', theme);
+  appState.theme = theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', appState.theme);
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, appState.theme);
+  } catch (_) {}
+
   const icon = document.getElementById('theme-toggle-icon');
   const btn = document.getElementById('theme-toggle-btn');
-  if (theme === 'light') {
+  if (appState.theme === 'light') {
     icon.textContent = 'dark_mode';
     btn.setAttribute('aria-label', 'Alternar para tema escuro');
   } else {
@@ -76,10 +83,14 @@ export function switchTab(tabName) {
 
   if (tabName === 'builder') builderView.renderBuilder();
   if (tabName === 'player') playerView.resetPlayerToWelcome();
-  if (tabName === 'analytics') analyticsView.renderAnalytics();
+  if (tabName === 'analytics') {
+    analyticsView.renderAnalytics();
+    if (isSheetsConnected()) {
+      pullSessionsFromGoogleSheets(true);
+    }
+  }
 }
 
-// Expõe handlers globais utilizados pelos atributos HTML existentes
 Object.assign(window, {
   switchTab,
   toggleTheme,
@@ -93,17 +104,42 @@ Object.assign(window, {
   ...analyticsView
 });
 
-window.addEventListener('DOMContentLoaded', () => {
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    const backdrop = document.getElementById('m3-dialog-backdrop');
+    if (backdrop && !backdrop.classList.contains('hidden')) {
+      closeDialog();
+    }
+  }
+});
+
+window.addEventListener('DOMContentLoaded', async () => {
   loadState();
   updateSheetsStatusIndicator();
-  applyTheme('light');
+
+  let savedTheme = 'light';
+  try {
+    savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || 'light';
+  } catch (_) {}
+  applyTheme(savedTheme);
 
   if (appState.isRemoteParticipantMode) {
     switchTab('player');
+    if (appState.remoteProjectId && appState.googleSheetsUrl) {
+      await fetchRemoteProjectFromSheets(appState.remoteProjectId);
+      const welcomeVisible = !document.getElementById('player-stage-welcome').classList.contains('hidden');
+      if (welcomeVisible) {
+        playerView.resetPlayerToWelcome();
+      }
+    }
   } else {
+    if (isSheetsConnected()) {
+      appState.isSyncingSheets = true;
+    }
     switchTab('builder');
-    if (appState.googleSheetsUrl) {
-      pullSessionsFromGoogleSheets(true);
+    if (isSheetsConnected()) {
+      await pullSessionsFromGoogleSheets(true);
+      if (appState.activeTab === 'player') playerView.resetPlayerToWelcome();
     }
   }
 });

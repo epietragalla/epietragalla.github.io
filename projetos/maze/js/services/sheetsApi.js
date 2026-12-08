@@ -1,4 +1,10 @@
-import { appState, saveState, getActiveProject } from '../state.js';
+import {
+  appState,
+  saveState,
+  getActiveProject,
+  normalizeProject,
+  isSheetsConnected
+} from '../state.js';
 import { escapeHtml } from '../utils.js';
 import { openDialog, closeDialog, showSnackbar } from '../main.js';
 import { renderBuilder } from '../views/builderView.js';
@@ -34,7 +40,10 @@ export async function fetchDriveImageViaAppsScript(driveId) {
 
   try {
     const sep = scriptUrl.includes('?') ? '&' : '?';
-    const resp = await fetch(`${scriptUrl}${sep}action=get_drive_image&id=${encodeURIComponent(driveId)}`);
+    const resp = await fetch(`${scriptUrl}${sep}action=get_drive_image&id=${encodeURIComponent(driveId)}`, {
+      method: 'GET',
+      redirect: 'follow'
+    });
     const data = await resp.json();
     if (data && data.ok && data.dataUrl) {
       driveImageCache.set(driveId, data.dataUrl);
@@ -47,6 +56,7 @@ export async function fetchDriveImageViaAppsScript(driveId) {
 }
 
 export async function handleScreenImgError(imgEl, fallbackUrl) {
+  if (!imgEl) return;
   const currentSrc = imgEl.src || '';
   const driveId = extractGoogleDriveId(currentSrc);
 
@@ -69,10 +79,15 @@ export async function handleScreenImgError(imgEl, fallbackUrl) {
   imgEl.src = fallbackUrl;
 }
 
+export function isValidAppsScriptUrl(url) {
+  const str = (url || '').trim();
+  return /^https:\/\/script\.google\.com\/(?:a\/[^/]+\/)?macros\/s\/[^/]+\/exec(?:\?.*)?$/i.test(str);
+}
+
 export function updateSheetsStatusIndicator() {
   const dot = document.getElementById('sheets-status-dot');
   if (!dot) return;
-  if (appState.googleSheetsUrl && appState.googleSheetsUrl.startsWith('https://script.google.com/')) {
+  if (isValidAppsScriptUrl(appState.googleSheetsUrl)) {
     dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
   } else {
     dot.className = 'w-2.5 h-2.5 rounded-full bg-neutral-400';
@@ -94,7 +109,7 @@ export async function sendToGoogleSheets(payload) {
     try {
       return JSON.parse(text);
     } catch (_) {}
-  } catch (err) {
+  } catch (_) {
     try {
       await fetch(url, {
         method: 'POST',
@@ -111,7 +126,7 @@ export async function sendToGoogleSheets(payload) {
     await new Promise(r => setTimeout(r, 1500));
     try {
       const sep = url.includes('?') ? '&' : '?';
-      const checkResp = await fetch(`${url}${sep}action=get_sessions`);
+      const checkResp = await fetch(`${url}${sep}action=get_sessions&_t=${Date.now()}`, { redirect: 'follow' });
       const checkData = await checkResp.json();
       if (checkData && checkData.ok && Array.isArray(checkData.sessions)) {
         const targetId = payload.sessions[0].id;
@@ -123,26 +138,119 @@ export async function sendToGoogleSheets(payload) {
     } catch (_) {}
   }
 
+  if (payload.action === 'sync_project' && payload.project && payload.project.id) {
+    await new Promise(r => setTimeout(r, 1200));
+    try {
+      const sep = url.includes('?') ? '&' : '?';
+      const checkResp = await fetch(
+        `${url}${sep}action=get_project&projectId=${encodeURIComponent(payload.project.id)}&_t=${Date.now()}`,
+        { redirect: 'follow' }
+      );
+      const checkData = await checkResp.json();
+      if (checkData && checkData.ok && checkData.project) {
+        return { ok: true, updatedAt: checkData.project.updatedAt || new Date().toISOString() };
+      }
+    } catch (_) {}
+  }
+
+  if (payload.action === 'delete_project' || payload.action === 'clear_task_sessions') {
+    await new Promise(r => setTimeout(r, 1200));
+    return { ok: true };
+  }
+
   return { ok: false, error: 'Não foi possível confirmar a gravação na planilha.' };
 }
 
 export async function syncActiveProjectToSheets(notifyUser = true) {
-  if (!appState.googleSheetsUrl) {
+  if (!isSheetsConnected()) {
     if (notifyUser) openSheetsConfigDialog();
-    return;
+    return false;
   }
   const proj = getActiveProject();
+  if (!proj) {
+    if (notifyUser) showSnackbar('Nenhum projeto ativo para salvar.');
+    return false;
+  }
   if (notifyUser) showSnackbar('Salvando projeto na planilha...');
   const res = await sendToGoogleSheets({
     action: 'sync_project',
     project: proj
   });
-  if (notifyUser) {
-    if (res && res.ok) {
+  if (res && res.ok) {
+    proj.updatedAt = res.updatedAt || new Date().toISOString();
+    saveState();
+    if (notifyUser) {
       showSnackbar('✓ Projeto e tarefas salvos na aba Projetos_e_Tarefas!');
-    } else {
-      showSnackbar('Não foi possível confirmar o envio. Verifique a URL do Apps Script.');
     }
+    return true;
+  }
+  if (notifyUser) {
+    showSnackbar('Não foi possível confirmar o envio. Verifique a URL do Apps Script.');
+  }
+  return false;
+}
+
+let projectSyncTimer = null;
+export function scheduleProjectSyncToSheets(delayMs = 900) {
+  if (!isSheetsConnected()) return;
+  clearTimeout(projectSyncTimer);
+  projectSyncTimer = setTimeout(() => {
+    syncActiveProjectToSheets(false);
+  }, delayMs);
+}
+
+export async function deleteProjectFromSheets(projectId, deleteSessions = true) {
+  if (!isSheetsConnected() || !projectId) return { ok: false };
+  return sendToGoogleSheets({
+    action: 'delete_project',
+    projectId,
+    deleteSessions
+  });
+}
+
+export async function clearTaskSessionsInSheets(projectId, taskId) {
+  if (!isSheetsConnected() || !projectId || !taskId) return { ok: false };
+  return sendToGoogleSheets({
+    action: 'clear_task_sessions',
+    projectId,
+    taskId
+  });
+}
+
+export async function fetchRemoteProjectFromSheets(projectId) {
+  const url = (appState.googleSheetsUrl || '').trim();
+  if (!url || !projectId) {
+    appState.isLoadingRemoteProject = false;
+    appState.remoteProjectError = 'Link sem endereço da planilha ou ID do projeto.';
+    return { ok: false };
+  }
+
+  try {
+    appState.isLoadingRemoteProject = true;
+    appState.remoteProjectError = '';
+    const sep = url.includes('?') ? '&' : '?';
+    const resp = await fetch(
+      `${url}${sep}action=get_project&projectId=${encodeURIComponent(projectId)}&_t=${Date.now()}`,
+      { method: 'GET', redirect: 'follow' }
+    );
+    const data = await resp.json();
+
+    if (data && data.ok && data.project) {
+      const remoteProj = normalizeProject(data.project);
+      appState.projects = [remoteProj];
+      appState.activeProjectId = remoteProj.id;
+      appState.activeTaskId = remoteProj.tasks[0]?.id || '';
+      appState.isLoadingRemoteProject = false;
+      return { ok: true, project: remoteProj };
+    }
+
+    appState.isLoadingRemoteProject = false;
+    appState.remoteProjectError = (data && data.error) || 'Estudo não encontrado na planilha.';
+    return { ok: false };
+  } catch (err) {
+    appState.isLoadingRemoteProject = false;
+    appState.remoteProjectError = 'Falha ao carregar o estudo remoto. Verifique sua conexão.';
+    return { ok: false };
   }
 }
 
@@ -150,12 +258,16 @@ export async function pullSessionsFromGoogleSheets(silent = false) {
   const url = (appState.googleSheetsUrl || '').trim();
   if (!url) {
     if (!silent) openSheetsConfigDialog();
-    return;
+    return false;
   }
-  if (!silent) showSnackbar('Sincronizando projetos e respostas do Google Sheets...');
+
+  appState.isSyncingSheets = true;
+  appState.sheetsSyncError = '';
+  if (!silent) showSnackbar('Sincronizando projetos e resultados da planilha...');
+
   try {
     const sep = url.includes('?') ? '&' : '?';
-    const resp = await fetch(`${url}${sep}action=get_all`, {
+    const resp = await fetch(`${url}${sep}action=get_all&_t=${Date.now()}`, {
       method: 'GET',
       redirect: 'follow'
     });
@@ -164,57 +276,55 @@ export async function pullSessionsFromGoogleSheets(silent = false) {
     try {
       data = JSON.parse(text);
     } catch (_) {
-      if (!silent) showSnackbar('Erro de permissão no Apps Script. Verifique se o acesso está como "Qualquer pessoa".');
-      return;
+      appState.sheetsSyncError = 'Erro de permissão no Apps Script. Verifique se o acesso está como "Qualquer pessoa".';
+      if (!silent) showSnackbar(appState.sheetsSyncError);
+      return false;
     }
 
     if (data && data.ok) {
-      let addedProjects = 0;
-      let addedSessions = 0;
+      const remoteProjects = Array.isArray(data.projects) ? data.projects.map(normalizeProject) : [];
+      const remoteSessions = Array.isArray(data.sessions) ? data.sessions : [];
 
-      if (Array.isArray(data.projects) && data.projects.length > 0) {
-        data.projects.forEach(remoteProj => {
-          const localIdx = appState.projects.findIndex(p => p.id === remoteProj.id);
-          if (localIdx === -1) {
-            appState.projects.unshift(remoteProj);
-            addedProjects++;
-          } else if (!appState.projects[localIdx].tasks || appState.projects[localIdx].tasks.length === 0) {
-            appState.projects[localIdx] = remoteProj;
-          }
-        });
+      // Fonte Única da Verdade: substitui integralmente pelo conteúdo atual da planilha
+      appState.projects = remoteProjects;
+      appState.sessions = remoteSessions;
 
-        if (addedProjects > 0 && appState.activeProjectId === 'proj-sample-1') {
-          const firstReal = appState.projects.find(p => p.id !== 'proj-sample-1');
-          if (firstReal) {
-            appState.activeProjectId = firstReal.id;
-            appState.activeTaskId = firstReal.tasks[0]?.id || '';
-            appState.analyticsProjectId = firstReal.id;
-            appState.analyticsTaskId = firstReal.tasks[0]?.id || '';
-          }
-        }
-      }
+      // Revalida seleções ativas do Builder
+      const activeProj = appState.projects.find(p => p.id === appState.activeProjectId) || appState.projects[0] || null;
+      appState.activeProjectId = activeProj ? activeProj.id : '';
+      const activeTask = activeProj
+        ? (activeProj.tasks.find(t => t.id === appState.activeTaskId) || activeProj.tasks[0] || null)
+        : null;
+      appState.activeTaskId = activeTask ? activeTask.id : '';
 
-      if (Array.isArray(data.sessions)) {
-        data.sessions.forEach(remoteSess => {
-          if (!appState.sessions.some(local => local.id === remoteSess.id)) {
-            appState.sessions.unshift(remoteSess);
-            addedSessions++;
-          }
-        });
-      }
+      // Revalida seleções ativas de Resultados
+      const analyticsProj = appState.projects.find(p => p.id === appState.analyticsProjectId) || activeProj;
+      appState.analyticsProjectId = analyticsProj ? analyticsProj.id : '';
+      const analyticsTask = analyticsProj
+        ? (analyticsProj.tasks.find(t => t.id === appState.analyticsTaskId) || analyticsProj.tasks[0] || null)
+        : null;
+      appState.analyticsTaskId = analyticsTask ? analyticsTask.id : '';
+      appState.analyticsParticipantId = 'ALL';
 
       saveState();
       if (appState.activeTab === 'builder') renderBuilder();
       if (appState.activeTab === 'analytics') renderAnalytics();
 
       if (!silent) {
-        showSnackbar(`✓ Sincronizado! +${addedProjects} projeto(s) e +${addedSessions} sessão(ões) carregada(s).`);
+        showSnackbar(`✓ Planilha sincronizada: ${remoteProjects.length} projeto(s) • ${remoteSessions.length} sessão(ões)`);
       }
-    } else if (!silent) {
-      showSnackbar('Erro ao ler dados: ' + (data && data.error ? data.error : 'verifique a implantação.'));
+      return true;
     }
+
+    appState.sheetsSyncError = (data && data.error) || 'Erro ao ler dados da planilha.';
+    if (!silent) showSnackbar(appState.sheetsSyncError);
+    return false;
   } catch (err) {
-    if (!silent) showSnackbar('Falha de conexão com o Google Sheets: ' + err.message);
+    appState.sheetsSyncError = 'Falha de conexão com o Google Sheets: ' + err.message;
+    if (!silent) showSnackbar(appState.sheetsSyncError);
+    return false;
+  } finally {
+    appState.isSyncingSheets = false;
   }
 }
 
@@ -223,6 +333,7 @@ export function openSheetsConfigDialog() {
   document.getElementById('dialog-body').innerHTML = `
     <p class="md-body-medium" style="color: var(--md-sys-color-on-surface-variant);">
       Cole abaixo a <strong>URL do App da Web</strong> gerada no Google Apps Script (terminada em <code>/exec</code>).
+      Quando conectado, todos os projetos e resultados passam a vir <strong>exclusivamente da planilha</strong>.
     </p>
     <div class="m3-field-group">
       <label for="sheets-url-input" class="md-label-medium">URL do Google Apps Script (/exec)</label>
@@ -249,14 +360,24 @@ export function openSheetsConfigDialog() {
 
   document.getElementById('save-sheets-url-btn').onclick = async () => {
     const val = document.getElementById('sheets-url-input').value.trim();
+    if (val && !isValidAppsScriptUrl(val)) {
+      showSnackbar('URL inválida. Cole a URL do App da Web do Apps Script terminando em /exec.');
+      return;
+    }
+
+    const hadCustomLocalProject = appState.projects.some(p => p.id !== 'proj-sample-1');
     appState.googleSheetsUrl = val;
     saveState();
     updateSheetsStatusIndicator();
     closeDialog();
+
     if (val) {
-      await syncActiveProjectToSheets(true);
+      if (hadCustomLocalProject) {
+        await syncActiveProjectToSheets(false);
+      }
+      await pullSessionsFromGoogleSheets(false);
     } else {
-      showSnackbar('URL do Google Sheets removida.');
+      showSnackbar('Google Sheets desconectado. Usando armazenamento local.');
     }
   };
 }

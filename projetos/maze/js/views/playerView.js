@@ -25,12 +25,63 @@ let projectRunState = null;
 let activeTaskRun = null;
 let pendingRatingSession = null;
 let timerInterval = null;
+let goalAutoAdvanceTimer = null;
 let isFullscreenPlayer = false;
+
+function clearTimers() {
+  clearInterval(timerInterval);
+  timerInterval = null;
+  clearTimeout(goalAutoAdvanceTimer);
+  goalAutoAdvanceTimer = null;
+}
+
+function setImmersiveFloatingControlsVisible(visible) {
+  const existing = document.getElementById('immersive-floating-controls');
+  if (!visible) {
+    if (existing) existing.remove();
+    return;
+  }
+
+  if (existing) return;
+
+  const container = document.getElementById('player-stage-active');
+  if (!container) return;
+
+  const bar = document.createElement('div');
+  bar.id = 'immersive-floating-controls';
+  bar.className = 'fixed top-3 right-3 z-50 flex items-center gap-1.5 px-2 py-1 rounded-full bg-black/55 backdrop-blur-sm text-white shadow-lg border border-white/15';
+  bar.innerHTML = `
+    <button type="button" id="immersive-help-btn"
+            class="w-8 h-8 rounded-full flex items-center justify-center hover:bg-white/20 active:scale-95 transition border-none bg-transparent text-white cursor-pointer"
+            aria-label="Ver instrução da tarefa" title="Lembrar tarefa">
+      <span class="material-symbols-rounded text-[18px]">help_outline</span>
+    </button>
+    <button type="button" id="immersive-abandon-btn"
+            class="h-8 px-2.5 rounded-full flex items-center gap-1 hover:bg-red-500/70 active:scale-95 transition border-none bg-transparent text-white text-xs font-medium cursor-pointer"
+            aria-label="Abandonar tarefa" title="Abandonar tarefa">
+      <span class="material-symbols-rounded text-[16px]">close</span>
+      <span>Sair</span>
+    </button>
+  `;
+
+  bar.addEventListener('click', (e) => e.stopPropagation());
+  container.appendChild(bar);
+
+  document.getElementById('immersive-help-btn').onclick = (e) => {
+    e.stopPropagation();
+    openTaskReminderDialog();
+  };
+  document.getElementById('immersive-abandon-btn').onclick = (e) => {
+    e.stopPropagation();
+    abandonSession();
+  };
+}
 
 export function cleanupActiveRunIfLeavingTab(targetTab) {
   if (activeTaskRun && targetTab !== 'player') {
-    clearInterval(timerInterval);
+    clearTimers();
     activeTaskRun = null;
+    setImmersiveFloatingControlsVisible(false);
     setNativeMobileImmersive(false);
     if (isFullscreenPlayer) toggleFullscreenPlayer(false);
   }
@@ -56,24 +107,46 @@ export function applyChassisDeviceLayout(deviceType) {
 }
 
 export function resetPlayerToWelcome() {
-  clearInterval(timerInterval);
+  clearTimers();
   activeTaskRun = null;
   projectRunState = null;
   pendingRatingSession = null;
+  setImmersiveFloatingControlsVisible(false);
   setNativeMobileImmersive(false);
   if (isFullscreenPlayer) toggleFullscreenPlayer(false);
-
-  const proj = getActiveProject();
-  const validTasks = proj.tasks.filter(t => t.screens && t.screens.length > 0);
-  const isDesktop = proj.deviceType === 'desktop';
-
-  applyChassisDeviceLayout(proj.deviceType);
 
   document.getElementById('player-stage-welcome').classList.remove('hidden');
   document.getElementById('player-stage-intro').classList.add('hidden');
   document.getElementById('player-stage-active').classList.add('hidden');
   document.getElementById('player-stage-rating').classList.add('hidden');
   document.getElementById('player-stage-complete').classList.add('hidden');
+
+  const welcomeButtons = document.querySelectorAll('#player-stage-welcome button');
+
+  if (appState.isLoadingRemoteProject) {
+    document.getElementById('welcome-project-title').textContent = 'Carregando estudo...';
+    document.getElementById('welcome-tasks-badge').textContent = '...';
+    document.getElementById('welcome-description-text').textContent =
+      'Buscando as tarefas e telas do estudo no servidor. Aguarde um instante.';
+    welcomeButtons.forEach(b => { b.disabled = true; });
+    return;
+  }
+
+  if (appState.remoteProjectError) {
+    document.getElementById('welcome-project-title').textContent = 'Estudo indisponível';
+    document.getElementById('welcome-tasks-badge').textContent = 'Erro';
+    document.getElementById('welcome-description-text').textContent = appState.remoteProjectError;
+    welcomeButtons.forEach(b => { b.disabled = true; });
+    return;
+  }
+
+  welcomeButtons.forEach(b => { b.disabled = false; });
+
+  const proj = getActiveProject();
+  const validTasks = proj.tasks.filter(t => t.screens && t.screens.length > 0);
+  const isDesktop = proj.deviceType === 'desktop';
+
+  applyChassisDeviceLayout(proj.deviceType);
 
   document.getElementById('welcome-project-title').textContent = proj.name;
   document.getElementById('welcome-tasks-badge').textContent = `${validTasks.length} tarefa${validTasks.length !== 1 ? 's' : ''}`;
@@ -88,6 +161,8 @@ export function resetPlayerToWelcome() {
 }
 
 export function beginProjectSequence(useFullscreen = false) {
+  if (appState.isLoadingRemoteProject || appState.remoteProjectError) return;
+
   const proj = getActiveProject();
   const runnableTasks = proj.tasks.filter(t => t.screens && t.screens.length > 0);
   if (!runnableTasks.length) {
@@ -120,6 +195,7 @@ export function beginProjectSequence(useFullscreen = false) {
 
 export function showTaskIntroScreen() {
   if (!projectRunState) return;
+  setImmersiveFloatingControlsVisible(false);
   setNativeMobileImmersive(false);
 
   const idx = projectRunState.taskIndex;
@@ -147,10 +223,12 @@ export function startCurrentTaskSession() {
     task,
     taskIndex: idx,
     startTime: performance.now(),
+    goalReachedAt: null,
     timestamp: new Date().toISOString(),
     currentScreenIndex: 0,
     navigationStack: [0],
-    taps: []
+    taps: [],
+    isTransitioning: false
   };
 
   const shouldUseNativeMobileImmersive = (projectRunState.project.deviceType !== 'desktop') && isRealMobileDevice();
@@ -158,11 +236,13 @@ export function startCurrentTaskSession() {
 
   document.getElementById('player-stage-intro').classList.add('hidden');
   document.getElementById('player-stage-active').classList.remove('hidden');
+  setImmersiveFloatingControlsVisible(shouldUseNativeMobileImmersive);
   window.scrollTo(0, 0);
 
   renderPlayerScreen();
 
   clearInterval(timerInterval);
+  document.getElementById('player-timer-display').textContent = '00:00';
   timerInterval = setInterval(() => {
     if (!activeTaskRun) return;
     const elapsedSec = Math.floor((performance.now() - activeTaskRun.startTime) / 1000);
@@ -174,6 +254,9 @@ export function startCurrentTaskSession() {
 
 export function renderPlayerScreen() {
   if (!activeTaskRun || !projectRunState) return;
+  clearTimeout(goalAutoAdvanceTimer);
+  activeTaskRun.isTransitioning = false;
+
   const sIdx = activeTaskRun.currentScreenIndex;
   const task = activeTaskRun.task;
   const screen = task.screens[sIdx];
@@ -183,15 +266,26 @@ export function renderPlayerScreen() {
   document.getElementById('player-progress-label').textContent =
     `Tarefa ${tNum}/${tTotal} • Tela ${sIdx + 1}/${task.screens.length}`;
 
+  const surface = document.getElementById('phone-touch-surface');
   const imgEl = document.getElementById('player-screen-img');
   const loaderEl = document.getElementById('player-img-loader');
-  loaderEl.classList.remove('hidden');
+  const fallbackImg = projectRunState.project.deviceType === 'desktop'
+    ? 'https://placehold.co/1280x800/282A2F/FFB4AB?text=Imagem+Indisponivel'
+    : 'https://placehold.co/360x720/282A2F/FFB4AB?text=Imagem+Indisponivel';
+
+  surface.style.aspectRatio = projectRunState.project.deviceType === 'desktop' ? '16 / 10' : '9 / 19.2';
 
   imgEl.setAttribute('referrerpolicy', 'no-referrer');
   delete imgEl.dataset.triedAppsScript;
   delete imgEl.dataset.triedLh3;
 
-  imgEl.onload = () => loaderEl.classList.add('hidden');
+  imgEl.onload = () => {
+    loaderEl.classList.add('hidden');
+    if (imgEl.naturalWidth > 0 && imgEl.naturalHeight > 0) {
+      surface.style.aspectRatio = `${imgEl.naturalWidth} / ${imgEl.naturalHeight}`;
+    }
+  };
+
   imgEl.onerror = async () => {
     const driveId = extractGoogleDriveId(imgEl.src);
     if (driveId && !imgEl.dataset.triedAppsScript) {
@@ -209,43 +303,66 @@ export function renderPlayerScreen() {
     }
     loaderEl.classList.add('hidden');
     imgEl.onerror = null;
-    imgEl.src = 'https://placehold.co/360x720/282A2F/FFB4AB?text=Imagem+Indisponivel';
+    imgEl.src = fallbackImg;
   };
 
   const initialUrl = normalizeImageUrl(screen.imageUrl);
-  const driveId = extractGoogleDriveId(initialUrl);
-  if (driveId && driveImageCache.has(driveId)) {
-    imgEl.src = driveImageCache.get(driveId);
+  if (!initialUrl) {
+    loaderEl.classList.add('hidden');
+    imgEl.onerror = null;
+    imgEl.src = fallbackImg;
   } else {
-    imgEl.src = initialUrl;
+    loaderEl.classList.remove('hidden');
+    const driveId = extractGoogleDriveId(initialUrl);
+    if (driveId && driveImageCache.has(driveId)) {
+      imgEl.src = driveImageCache.get(driveId);
+    } else {
+      imgEl.src = initialUrl;
+    }
   }
   window.scrollTo(0, 0);
 
   const helperBadge = document.getElementById('player-goal-badge');
-  if (task.advanceMode === 'any') helperBadge.classList.remove('hidden');
-  else helperBadge.classList.add('hidden');
-
+  const helperSpan = helperBadge.querySelector('span');
   if (screen.isGoal && task.screens.length > 1) {
-    setTimeout(() => {
+    activeTaskRun.goalReachedAt = performance.now();
+    helperBadge.classList.remove('hidden');
+    if (helperSpan) helperSpan.textContent = '✓ Objetivo alcançado — toque para avaliar';
+    goalAutoAdvanceTimer = setTimeout(() => {
       if (activeTaskRun && activeTaskRun.currentScreenIndex === sIdx) {
         completeCurrentTaskAndAdvance(true);
       }
-    }, 1050);
+    }, 2800);
+  } else if (task.advanceMode === 'any') {
+    helperBadge.classList.remove('hidden');
+    if (helperSpan) helperSpan.textContent = 'Toque na tela para avançar';
+  } else {
+    helperBadge.classList.add('hidden');
+    if (helperSpan) helperSpan.textContent = 'Toque na tela para avançar';
   }
 }
 
 export function handlePhoneScreenTap(event) {
-  if (!activeTaskRun) return;
+  if (!activeTaskRun || activeTaskRun.isTransitioning) return;
+
   const surface = document.getElementById('phone-touch-surface');
   const rect = surface.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
 
-  const xPct = Number((((event.clientX - rect.left) / rect.width) * 100).toFixed(1));
-  const yPct = Number((((event.clientY - rect.top) / rect.height) * 100).toFixed(1));
+  const xPct = Number(Math.max(0, Math.min(100, ((event.clientX - rect.left) / rect.width) * 100)).toFixed(1));
+  const yPct = Number(Math.max(0, Math.min(100, ((event.clientY - rect.top) / rect.height) * 100)).toFixed(1));
   const timeSinceStartMs = Math.round(performance.now() - activeTaskRun.startTime);
 
   const sIdx = activeTaskRun.currentScreenIndex;
   const task = activeTaskRun.task;
   const currentScreen = task.screens[sIdx];
+
+  if (currentScreen.isGoal && task.screens.length > 1) {
+    activeTaskRun.isTransitioning = true;
+    clearTimeout(goalAutoAdvanceTimer);
+    completeCurrentTaskAndAdvance(true);
+    return;
+  }
 
   const candidates = (Array.isArray(currentScreen.hotspots) && currentScreen.hotspots.length > 0)
     ? currentScreen.hotspots
@@ -281,8 +398,11 @@ export function handlePhoneScreenTap(event) {
   setTimeout(() => ripple.remove(), 700);
 
   if (hitSuccess) {
+    activeTaskRun.isTransitioning = true;
+
     if (currentScreen.isGoal) {
-      setTimeout(() => completeCurrentTaskAndAdvance(true), 250);
+      activeTaskRun.goalReachedAt = performance.now();
+      setTimeout(() => completeCurrentTaskAndAdvance(true), 220);
       return;
     }
 
@@ -305,7 +425,8 @@ export function handlePhoneScreenTap(event) {
     }
 
     if (nextIndex >= task.screens.length) {
-      setTimeout(() => completeCurrentTaskAndAdvance(true), 250);
+      activeTaskRun.goalReachedAt = performance.now();
+      setTimeout(() => completeCurrentTaskAndAdvance(true), 220);
     } else {
       setTimeout(() => {
         if (!activeTaskRun) return;
@@ -319,10 +440,15 @@ export function handlePhoneScreenTap(event) {
 
 export function completeCurrentTaskAndAdvance(completed = true) {
   if (!activeTaskRun || !projectRunState) return;
-  clearInterval(timerInterval);
+  clearTimers();
+  setImmersiveFloatingControlsVisible(false);
   setNativeMobileImmersive(false);
 
-  const durationMs = Math.round(performance.now() - activeTaskRun.startTime);
+  const endRef = (completed && activeTaskRun.goalReachedAt)
+    ? activeTaskRun.goalReachedAt
+    : performance.now();
+  const durationMs = Math.max(0, Math.round(endRef - activeTaskRun.startTime));
+
   const sessionRecord = {
     id: 'sess-' + Date.now() + '-' + projectRunState.taskIndex + '-' + Math.floor(Math.random() * 1000),
     participantCode: projectRunState.participantCode || '',
@@ -366,6 +492,7 @@ export function completeCurrentTaskAndAdvance(completed = true) {
 
 export function showPostTaskRatingScreen(sessionRecord) {
   if (!projectRunState) return;
+  setImmersiveFloatingControlsVisible(false);
   setNativeMobileImmersive(false);
   if (isFullscreenPlayer) toggleFullscreenPlayer(false);
 
@@ -413,6 +540,7 @@ export function submitTaskEaseRating(ratingValue, btnEl) {
 }
 
 export async function finishFullProjectStudy() {
+  setImmersiveFloatingControlsVisible(false);
   setNativeMobileImmersive(false);
   if (isFullscreenPlayer) toggleFullscreenPlayer(false);
 

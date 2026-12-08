@@ -3,7 +3,7 @@
  * TOUCHMAZE M3 — GOOGLE APPS SCRIPT BACKEND (Code.gs)
  * ============================================================================
  * Grava automaticamente:
- * 1) Projetos_e_Tarefas (Projeto, Celular/Desktop, Tarefa, Cenário, Regra, Links e Hotspot/Alvo)
+ * 1) Projetos_e_Tarefas (Projeto, Celular/Desktop, Tarefa, Cenário, Regra, Links e Hotspots/Alvos)
  * 2) Sessoes_e_Toques (Sessões, Nota 1-5, Tempo, Sucesso, Coordenadas X/Y, ID U01... e Nome)
  * 3) Resumo_Metricas (KPIs consolidados por tarefa)
  * 4) Resumo_por_Participante (KPIs consolidados por usuário U01, U02...)
@@ -14,6 +14,8 @@ const SHEET_SESSIONS     = 'Sessoes_e_Toques';
 const SHEET_SUMMARY      = 'Resumo_Metricas';
 const SHEET_PARTICIPANTS = 'Resumo_por_Participante';
 
+const MAX_DRIVE_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB
+
 const EASE_LABELS = {
   1: '1 - Muito difícil 😫',
   2: '2 - Difícil 🙁',
@@ -22,13 +24,18 @@ const EASE_LABELS = {
   5: '5 - Muito fácil 😄'
 };
 
-/**
- * Inicializa as 4 abas e seus cabeçalhos caso ainda não existam
- */
+function sanitizeCellText(val) {
+  if (val === null || val === undefined) return '';
+  const str = String(val);
+  if (/^[=+\-@\t\r]/.test(str)) {
+    return "'" + str;
+  }
+  return str;
+}
+
 function ensureSheetsSetup() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
 
-  // Aba 1: Projetos e Tarefas (12 colunas)
   let shProj = ss.getSheetByName(SHEET_PROJECTS);
   if (!shProj) {
     shProj = ss.insertSheet(SHEET_PROJECTS);
@@ -50,7 +57,6 @@ function ensureSheetsSetup() {
     shProj.setFrozenRows(1);
   }
 
-  // Aba 2: Sessões e Toques (20 colunas - compatível com a sua planilha atual)
   let shSess = ss.getSheetByName(SHEET_SESSIONS);
   if (!shSess) {
     shSess = ss.insertSheet(SHEET_SESSIONS);
@@ -80,7 +86,6 @@ function ensureSheetsSetup() {
     shSess.setFrozenRows(1);
   }
 
-  // Aba 3: Resumo Consolidado por Tarefa (11 colunas)
   let shSum = ss.getSheetByName(SHEET_SUMMARY);
   if (!shSum) {
     shSum = ss.insertSheet(SHEET_SUMMARY);
@@ -101,7 +106,6 @@ function ensureSheetsSetup() {
     shSum.setFrozenRows(1);
   }
 
-  // Aba 4: Resumo Consolidado por Participante / Sessão (14 colunas)
   let shPart = ss.getSheetByName(SHEET_PARTICIPANTS);
   if (!shPart) {
     shPart = ss.insertSheet(SHEET_PARTICIPANTS);
@@ -128,9 +132,17 @@ function ensureSheetsSetup() {
   return { shProj, shSess, shSum, shPart };
 }
 
-/**
- * Gera o próximo ID sequencial (U01, U02, U03...) para um projeto específico
- */
+function filterSheetRows(sheet, totalCols, keepPredicate) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow <= 1) return;
+  const data = sheet.getRange(2, 1, lastRow - 1, totalCols).getValues();
+  const kept = data.filter(keepPredicate);
+  sheet.getRange(2, 1, lastRow - 1, totalCols).clearContent();
+  if (kept.length > 0) {
+    sheet.getRange(2, 1, kept.length, totalCols).setValues(kept);
+  }
+}
+
 function getNextSequentialUserId(shPart, shSess, projectId) {
   let maxNum = 0;
 
@@ -154,9 +166,86 @@ function getNextSequentialUserId(shPart, shSess, projectId) {
   return 'U' + (nextNum < 10 ? '0' + nextNum : String(nextNum));
 }
 
-/**
- * Recebe requisições POST enviadas pelo TouchMaze M3
- */
+function isDriveFileAuthorized(shProj, file, fileId) {
+  try {
+    const lastRow = shProj.getLastRow();
+    if (lastRow > 1) {
+      const urlsAndJson = shProj.getRange(2, 11, lastRow - 1, 2).getValues();
+      for (let i = 0; i < urlsAndJson.length; i++) {
+        const rowText = String(urlsAndJson[i][0] || '') + ' ' + String(urlsAndJson[i][1] || '');
+        if (rowText.indexOf(fileId) !== -1) {
+          return true;
+        }
+      }
+    }
+  } catch (_) {}
+
+  try {
+    const access = file.getSharingAccess();
+    if (access === DriveApp.Access.ANYONE || access === DriveApp.Access.ANYONE_WITH_LINK) {
+      return true;
+    }
+  } catch (_) {}
+
+  return false;
+}
+
+function readProjectsFromSheet(shProj, filterProjectId) {
+  const projRows = shProj.getDataRange().getValues();
+  const projectsMap = {};
+
+  for (let i = 1; i < projRows.length; i++) {
+    const r = projRows[i];
+    const pId = String(r[1] || '').trim();
+    if (!pId) continue;
+    if (filterProjectId && pId !== String(filterProjectId).trim()) continue;
+
+    const rowUpdatedAt = String(r[0] || new Date().toISOString());
+
+    if (!projectsMap[pId]) {
+      projectsMap[pId] = {
+        id: pId,
+        name: String(r[2] || 'Projeto'),
+        deviceType: r[3] === 'Desktop' ? 'desktop' : 'mobile',
+        createdAt: rowUpdatedAt,
+        updatedAt: rowUpdatedAt,
+        tasks: []
+      };
+    } else if (rowUpdatedAt > projectsMap[pId].updatedAt) {
+      projectsMap[pId].updatedAt = rowUpdatedAt;
+    }
+
+    let screens = [];
+    try {
+      const parsedDetails = JSON.parse(r[11] || '[]');
+      screens = parsedDetails.map((d, sIdx) => ({
+        id: d.id || (`scr-${pId}-${r[5]}-${sIdx + 1}`),
+        figmaNodeId: d.figmaNodeId || undefined,
+        name: d.nome || (`Tela ${sIdx + 1}`),
+        imageUrl: d.url || '',
+        isGoal: Boolean(d.telaFinal),
+        hotspot: d.hotspot || { x: 20, y: 75, w: 60, h: 14 },
+        hotspots: Array.isArray(d.hotspots) ? d.hotspots : []
+      }));
+    } catch (_) {}
+
+    projectsMap[pId].tasks.push({
+      id: String(r[5] || (`task-${i}`)),
+      order: Number(r[4]) || i,
+      title: String(r[6] || (`Tarefa ${i}`)),
+      description: String(r[7] || ''),
+      advanceMode: String(r[8]).indexOf('Qualquer') !== -1 ? 'any' : 'hotspot',
+      screens: screens
+    });
+  }
+
+  return Object.keys(projectsMap).map(k => {
+    const p = projectsMap[k];
+    p.tasks.sort((a, b) => a.order - b.order);
+    return p;
+  });
+}
+
 function doPost(e) {
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
@@ -167,13 +256,38 @@ function doPost(e) {
     const { shProj, shSess, shSum, shPart } = ensureSheetsSetup();
     const nowStr = new Date().toISOString();
 
-    // 1) Salvar estrutura do projeto e tarefas
     if (action === 'sync_project') {
       saveProjectStructure(shProj, payload.project, nowStr);
-      return jsonResponse({ ok: true, message: 'Projeto sincronizado com sucesso.' });
+      return jsonResponse({ ok: true, updatedAt: nowStr, message: 'Projeto sincronizado com sucesso.' });
     }
 
-    // 2) Salvar estudo completo de um participante ao finalizar o teste (atribui U01, U02...)
+    if (action === 'delete_project') {
+      const projectId = String(payload.projectId || '');
+      if (!projectId) return jsonResponse({ ok: false, error: 'projectId não informado.' });
+
+      filterSheetRows(shProj, 12, row => String(row[1]) !== projectId);
+      if (payload.deleteSessions) {
+        filterSheetRows(shSess, 20, row => String(row[2]) !== projectId);
+        filterSheetRows(shSum, 11, row => String(row[0]) !== projectId);
+        filterSheetRows(shPart, 14, row => String(row[2]) !== projectId);
+      }
+      return jsonResponse({ ok: true, message: 'Projeto removido da planilha.' });
+    }
+
+    if (action === 'clear_task_sessions') {
+      const projectId = String(payload.projectId || '');
+      const taskId = String(payload.taskId || '');
+      if (!projectId || !taskId) {
+        return jsonResponse({ ok: false, error: 'projectId ou taskId não informado.' });
+      }
+
+      filterSheetRows(shSess, 20, row => !(String(row[2]) === projectId && String(row[5]) === taskId));
+      filterSheetRows(shSum, 11, row => !(String(row[0]) === projectId && String(row[3]) === taskId));
+      rebuildProjectParticipantsSummary(shSess, shPart, projectId, nowStr);
+
+      return jsonResponse({ ok: true, message: 'Sessões da tarefa removidas da planilha.' });
+    }
+
     if (action === 'save_participant_study') {
       const projectId = String(payload.projectId || '');
       const projectName = String(payload.projectName || '');
@@ -204,7 +318,6 @@ function doPost(e) {
       return jsonResponse({ ok: true, participantCode: assignedCode });
     }
 
-    // 3) Compatibilidade para gravação de sessão individual
     if (action === 'save_session') {
       const s = payload.session || {};
       const projectId = String(s.projectId || '');
@@ -235,56 +348,59 @@ function doPost(e) {
   }
 }
 
-/**
- * Grava ou atualiza as tarefas de um projeto na aba Projetos_e_Tarefas
- */
 function saveProjectStructure(shProj, project, nowStr) {
   if (!project || !project.id) return;
 
   const lastRow = shProj.getLastRow();
+  let keptRows = [];
+
   if (lastRow > 1) {
     const data = shProj.getRange(2, 1, lastRow - 1, 12).getValues();
-    const keptRows = data.filter(row => String(row[1]) !== String(project.id));
-    shProj.getRange(2, 1, lastRow - 1, 12).clearContent();
-    if (keptRows.length > 0) {
-      shProj.getRange(2, 1, keptRows.length, 12).setValues(keptRows);
-    }
+    keptRows = data.filter(row => String(row[1]) !== String(project.id));
   }
 
   const deviceLabel = project.deviceType === 'desktop' ? 'Desktop' : 'Celular';
-  const tasks = project.tasks || [];
+  const tasks = Array.isArray(project.tasks) ? project.tasks : [];
 
-  tasks.forEach((task, idx) => {
-    const screens = task.screens || [];
+  const newRows = tasks.map((task, idx) => {
+    const screens = Array.isArray(task.screens) ? task.screens : [];
     const urlsList = screens.map((s, i) => `Tela ${i + 1} (${s.name}): ${s.imageUrl}`).join('\n');
     const detailsJson = JSON.stringify(screens.map((s, i) => ({
+      id: s.id || (`scr-${project.id}-${task.id}-${i + 1}`),
+      figmaNodeId: s.figmaNodeId || null,
       tela: i + 1,
-      nome: s.name,
-      url: s.imageUrl,
+      nome: s.name || (`Tela ${i + 1}`),
+      url: s.imageUrl || '',
       telaFinal: Boolean(s.isGoal),
-      hotspot: s.hotspot
+      hotspot: s.hotspot || { x: 20, y: 75, w: 60, h: 14 },
+      hotspots: Array.isArray(s.hotspots) ? s.hotspots : []
     })));
 
-    shProj.appendRow([
+    return [
       nowStr,
-      project.id,
-      project.name,
+      String(project.id),
+      sanitizeCellText(project.name || 'Projeto'),
       deviceLabel,
       idx + 1,
-      task.id,
-      task.title,
-      task.description,
+      String(task.id || (`task-${idx + 1}`)),
+      sanitizeCellText(task.title || (`Tarefa ${idx + 1}`)),
+      sanitizeCellText(task.description || ''),
       task.advanceMode === 'any' ? 'Qualquer Toque Avança' : 'Apenas no Hotspot',
       screens.length,
-      urlsList,
+      sanitizeCellText(urlsList),
       detailsJson
-    ]);
+    ];
   });
+
+  const finalRows = keptRows.concat(newRows);
+  if (lastRow > 1) {
+    shProj.getRange(2, 1, lastRow - 1, 12).clearContent();
+  }
+  if (finalRows.length > 0) {
+    shProj.getRange(2, 1, finalRows.length, 12).setValues(finalRows);
+  }
 }
 
-/**
- * Grava uma linha de sessão na aba Sessoes_e_Toques (20 colunas)
- */
 function saveSingleSessionRow(shSess, projectName, deviceLabel, s) {
   if (!s || !s.id) return;
 
@@ -309,32 +425,29 @@ function saveSingleSessionRow(shSess, projectName, deviceLabel, s) {
   const rawName = String(s.participantRawName || '').trim();
 
   shSess.appendRow([
-    s.timestamp || new Date().toISOString(), // 1: Data/Hora Registro
-    s.id,                                    // 2: ID Sessão
-    s.projectId,                             // 3: ID Projeto
-    projectName || s.projectName || '',      // 4: Nome do Projeto
-    deviceLabel,                             // 5: Dispositivo
-    s.taskId,                                // 6: ID Tarefa
-    s.taskTitle || '',                       // 7: Título da Tarefa
-    s.completed ? 'Sim' : 'Não',             // 8: Concluída (Sim/Não)
-    durationSec,                             // 9: Tempo Total (s)
-    Number(s.durationMs) || 0,               // 10: Duração (ms)
-    easeVal,                                 // 11: Avaliação Facilidade (1-5)
-    easeDesc,                                // 12: Descrição Avaliação
-    taps.length,                             // 13: Total de Toques
-    hits,                                    // 14: Toques no Alvo (Acertos)
-    misclicks,                               // 15: Misclicks (Fora do Alvo)
-    misclickPct,                             // 16: Taxa Misclick Sessão (%)
-    JSON.stringify(taps),                    // 17: Mapa de Calor / Coordenadas Toques (JSON)
-    readableTaps,                            // 18: Resumo Legível dos Toques
-    userCode,                                // 19: ID Participante (U01, U02...)
-    rawName                                  // 20: Nome Participante (igual ele digitou)
+    s.timestamp || new Date().toISOString(),
+    String(s.id),
+    String(s.projectId || ''),
+    sanitizeCellText(projectName || s.projectName || ''),
+    deviceLabel,
+    String(s.taskId || ''),
+    sanitizeCellText(s.taskTitle || ''),
+    s.completed ? 'Sim' : 'Não',
+    durationSec,
+    Number(s.durationMs) || 0,
+    easeVal,
+    easeDesc,
+    taps.length,
+    hits,
+    misclicks,
+    misclickPct,
+    JSON.stringify(taps),
+    sanitizeCellText(readableTaps),
+    sanitizeCellText(userCode),
+    sanitizeCellText(rawName)
   ]);
 }
 
-/**
- * Recalcula os indicadores consolidados de uma tarefa na aba Resumo_Metricas
- */
 function recalculateTaskSummary(shSess, shSum, projectId, projectName, deviceLabel, taskId, taskTitle, nowStr) {
   const allRows = shSess.getDataRange().getValues();
   const taskRows = [];
@@ -374,11 +487,11 @@ function recalculateTaskSummary(shSess, shSum, projectId, projectName, deviceLab
   }
 
   const rowValues = [
-    projectId,
-    projectName,
+    String(projectId),
+    sanitizeCellText(projectName),
     deviceLabel,
-    taskId,
-    taskTitle,
+    String(taskId),
+    sanitizeCellText(taskTitle),
     totalSessions,
     successRate,
     avgTimeSec,
@@ -394,9 +507,6 @@ function recalculateTaskSummary(shSess, shSum, projectId, projectName, deviceLab
   }
 }
 
-/**
- * Recalcula os indicadores consolidados por Participante/Sessão na aba Resumo_por_Participante
- */
 function recalculateParticipantSummary(shSess, shPart, projectId, projectName, deviceLabel, participantId, participantName, nowStr) {
   const allRows = shSess.getDataRange().getValues();
   const partRows = [];
@@ -433,10 +543,10 @@ function recalculateParticipantSummary(shSess, shPart, projectId, projectName, d
   }
 
   const rowValues = [
-    participantId,
-    participantName,
-    projectId,
-    projectName,
+    sanitizeCellText(participantId),
+    sanitizeCellText(participantName),
+    String(projectId),
+    sanitizeCellText(projectName),
     deviceLabel,
     tasksCount,
     completedCount,
@@ -456,80 +566,116 @@ function recalculateParticipantSummary(shSess, shPart, projectId, projectName, d
   }
 }
 
-/**
- * Permite que o TouchMaze M3 puxe de volta os resultados dos participantes remotos via GET
- */
+function rebuildProjectParticipantsSummary(shSess, shPart, projectId, nowStr) {
+  filterSheetRows(shPart, 14, row => String(row[2]) !== String(projectId));
+
+  const sessRows = shSess.getDataRange().getValues();
+  const byPart = {};
+
+  for (let i = 1; i < sessRows.length; i++) {
+    const r = sessRows[i];
+    if (String(r[2]) !== String(projectId)) continue;
+    const pId = String(r[18] || r[1]);
+    if (!byPart[pId]) {
+      byPart[pId] = {
+        participantId: pId,
+        participantName: String(r[19] || pId),
+        projectName: String(r[3] || ''),
+        deviceLabel: String(r[4] || 'Celular'),
+        rows: []
+      };
+    }
+    byPart[pId].rows.push(r);
+  }
+
+  const newPartRows = Object.keys(byPart).map(pId => {
+    const info = byPart[pId];
+    const partRows = info.rows;
+    const tasksCount = partRows.length;
+    const completedCount = partRows.filter(r => r[7] === 'Sim').length;
+    const successRate = Math.round((completedCount / tasksCount) * 100);
+    const totalTimeSec = Number(partRows.reduce((acc, r) => acc + Number(r[8] || 0), 0).toFixed(1));
+    const totalTaps = partRows.reduce((acc, r) => acc + Number(r[12] || 0), 0);
+    const totalMisclicks = partRows.reduce((acc, r) => acc + Number(r[14] || 0), 0);
+    const misclickRate = totalTaps ? Math.round((totalMisclicks / totalTaps) * 100) : 0;
+    const ratedRows = partRows.filter(r => r[10] !== '' && !isNaN(Number(r[10])));
+    const avgEase = ratedRows.length
+      ? Number((ratedRows.reduce((acc, r) => acc + Number(r[10]), 0) / ratedRows.length).toFixed(2))
+      : '';
+
+    return [
+      sanitizeCellText(info.participantId),
+      sanitizeCellText(info.participantName),
+      String(projectId),
+      sanitizeCellText(info.projectName),
+      info.deviceLabel,
+      tasksCount,
+      completedCount,
+      successRate,
+      totalTimeSec,
+      totalTaps,
+      totalMisclicks,
+      misclickRate,
+      avgEase,
+      nowStr
+    ];
+  });
+
+  if (newPartRows.length > 0) {
+    const startRow = shPart.getLastRow() + 1;
+    shPart.getRange(startRow, 1, newPartRows.length, 14).setValues(newPartRows);
+  }
+}
+
 function doGet(e) {
   try {
     const action = (e && e.parameter && e.parameter.action) ? e.parameter.action : 'get_all';
+    const { shProj, shSess } = ensureSheetsSetup();
 
     if (action === 'get_drive_image') {
       const fileId = String((e && e.parameter && e.parameter.id) || '').trim();
-      if (!fileId) return jsonResponse({ ok: false, error: 'ID do arquivo não informado.' });
+      if (!fileId || !/^[a-zA-Z0-9_-]{10,}$/.test(fileId)) {
+        return jsonResponse({ ok: false, error: 'ID do arquivo inválido.' });
+      }
 
       const file = DriveApp.getFileById(fileId);
-      const blob = file.getBlob();
-      const mimeType = blob.getContentType() || 'image/png';
-      const base64 = Utilities.base64Encode(blob.getBytes());
+      if (!isDriveFileAuthorized(shProj, file, fileId)) {
+        return jsonResponse({ ok: false, error: 'Acesso negado: imagem não vinculada ou privada.' });
+      }
 
+      const blob = file.getBlob();
+      const mimeType = blob.getContentType() || '';
+      if (mimeType.indexOf('image/') !== 0) {
+        return jsonResponse({ ok: false, error: 'O arquivo informado não é uma imagem válida.' });
+      }
+
+      const bytes = blob.getBytes();
+      if (bytes.length > MAX_DRIVE_IMAGE_BYTES) {
+        return jsonResponse({ ok: false, error: 'Imagem excede o limite de 10 MB.' });
+      }
+
+      const base64 = Utilities.base64Encode(bytes);
       return jsonResponse({
         ok: true,
         dataUrl: 'data:' + mimeType + ';base64,' + base64
       });
     }
 
-    const { shProj, shSess } = ensureSheetsSetup();
+    if (action === 'get_project') {
+      const projectId = String((e && e.parameter && e.parameter.projectId) || '').trim();
+      if (!projectId) {
+        return jsonResponse({ ok: false, error: 'projectId não informado.' });
+      }
+      const projects = readProjectsFromSheet(shProj, projectId);
+      if (!projects.length) {
+        return jsonResponse({ ok: false, error: 'Projeto não encontrado na planilha.' });
+      }
+      return jsonResponse({ ok: true, project: projects[0] });
+    }
 
     if (action === 'get_sessions' || action === 'get_all') {
-      // 1) Lê Projetos e Tarefas da aba Projetos_e_Tarefas
-      const projRows = shProj.getDataRange().getValues();
-      const projectsMap = {};
+      const projects = action === 'get_all' ? readProjectsFromSheet(shProj, null) : [];
 
-      for (let i = 1; i < projRows.length; i++) {
-        const r = projRows[i];
-        const pId = String(r[1] || '').trim();
-        if (!pId) continue;
-
-        if (!projectsMap[pId]) {
-          projectsMap[pId] = {
-            id: pId,
-            name: String(r[2] || 'Projeto'),
-            deviceType: r[3] === 'Desktop' ? 'desktop' : 'mobile',
-            createdAt: String(r[0] || new Date().toISOString()),
-            tasks: []
-          };
-        }
-
-        let screens = [];
-        try {
-          const parsedDetails = JSON.parse(r[11] || '[]');
-          screens = parsedDetails.map((d, sIdx) => ({
-            id: `scr-${pId}-${r[5]}-${sIdx + 1}`,
-            name: d.nome || `Tela ${sIdx + 1}`,
-            imageUrl: d.url || '',
-            isGoal: Boolean(d.telaFinal),
-            hotspot: d.hotspot || { x: 20, y: 75, w: 60, h: 14 },
-            hotspots: d.hotspots || []
-          }));
-        } catch (_) {}
-
-        projectsMap[pId].tasks.push({
-          id: String(r[5] || `task-${i}`),
-          order: Number(r[4]) || i,
-          title: String(r[6] || `Tarefa ${i}`),
-          description: String(r[7] || ''),
-          advanceMode: String(r[8]).indexOf('Qualquer') !== -1 ? 'any' : 'hotspot',
-          screens
-        });
-      }
-
-      const projects = Object.keys(projectsMap).map(k => {
-        const p = projectsMap[k];
-        p.tasks.sort((a, b) => a.order - b.order);
-        return p;
-      });
-
-      // 2) Lê Sessões e Toques da aba Sessoes_e_Toques
       const rows = shSess.getDataRange().getValues();
       const sessions = [];
 
@@ -563,7 +709,7 @@ function doGet(e) {
         });
       }
 
-      return jsonResponse({ ok: true, projects, sessions });
+      return jsonResponse({ ok: true, projects: projects, sessions: sessions });
     }
 
     return jsonResponse({ ok: true, status: 'TouchMaze M3 Apps Script Online' });

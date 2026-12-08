@@ -1,4 +1,4 @@
-import { saveState, getActiveTask } from '../state.js';
+import { saveState, getActiveProject, getActiveTask, touchProject } from '../state.js';
 import { escapeHtml } from '../utils.js';
 import { openDialog, closeDialog, showSnackbar } from '../main.js';
 import { renderBuilder } from '../views/builderView.js';
@@ -40,9 +40,20 @@ export function openFigmaImportDialog() {
       <span class="md-body-small opacity-75">Gerado em: Figma → Settings → Security → Personal access tokens (Read-only).</span>
     </div>
 
+    <label class="flex items-center gap-2 text-xs cursor-pointer select-none" style="color: var(--md-sys-color-on-surface-variant);">
+      <input id="figma-remember-token" type="checkbox" ${savedToken ? 'checked' : ''} class="w-4 h-4 accent-[#4A5D9E]" />
+      <span>Lembrar token neste navegador (não marque em computadores públicos)</span>
+    </label>
+
+    <div class="p-3 rounded-xl text-xs flex items-start gap-2"
+         style="background-color: var(--md-sys-color-surface-container); color: var(--md-sys-color-on-surface-variant);">
+      <span class="material-symbols-rounded text-[18px] shrink-0 mt-0.5">info</span>
+      <span>As imagens exportadas pela API do Figma têm links temporários que expiram após cerca de 14 a 30 dias. Para estudos longos, prefira hospedar no Google Drive.</span>
+    </div>
+
     <div id="figma-import-status" class="hidden p-3.5 rounded-2xl text-xs flex items-center gap-2.5"
          style="background-color: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container);">
-      <span class="material-symbols-rounded animate-spin text-[20px]">progress_activity</span>
+      <span id="figma-import-spinner" class="material-symbols-rounded animate-spin text-[20px]">progress_activity</span>
       <span id="figma-import-status-text">Lendo estrutura e interações do Figma...</span>
     </div>
   `;
@@ -60,19 +71,29 @@ export function openFigmaImportDialog() {
   document.getElementById('confirm-figma-import-btn').onclick = async () => {
     const figmaUrl = document.getElementById('figma-url-input').value.trim();
     const figmaToken = document.getElementById('figma-token-input').value.trim();
+    const rememberToken = document.getElementById('figma-remember-token').checked;
 
     if (!figmaUrl || !figmaToken) {
       showSnackbar('Preencha o link do Figma e o Personal Access Token.');
       return;
     }
 
-    localStorage.setItem('touchmaze_figma_token', figmaToken);
+    if (rememberToken) {
+      localStorage.setItem('touchmaze_figma_token', figmaToken);
+    } else {
+      localStorage.removeItem('touchmaze_figma_token');
+    }
+
     const btn = document.getElementById('confirm-figma-import-btn');
     const statusBox = document.getElementById('figma-import-status');
+    const spinner = document.getElementById('figma-import-spinner');
     const statusText = document.getElementById('figma-import-status-text');
 
     btn.disabled = true;
     statusBox.classList.remove('hidden');
+    statusBox.style.backgroundColor = 'var(--md-sys-color-secondary-container)';
+    statusBox.style.color = 'var(--md-sys-color-on-secondary-container)';
+    spinner.classList.remove('hidden');
 
     try {
       await importPrototypeFromFigma(figmaUrl, figmaToken, (msg) => {
@@ -82,10 +103,23 @@ export function openFigmaImportDialog() {
     } catch (err) {
       statusBox.style.backgroundColor = 'var(--md-sys-color-error-container)';
       statusBox.style.color = 'var(--md-sys-color-on-error-container)';
+      spinner.classList.add('hidden');
       statusText.textContent = err.message || 'Erro ao importar do Figma.';
       btn.disabled = false;
     }
   };
+}
+
+function collectTopLevelFramesFromContainer(nodes, outMap) {
+  if (!Array.isArray(nodes)) return;
+  nodes.forEach(node => {
+    if (!node) return;
+    if (node.type === 'SECTION' && Array.isArray(node.children)) {
+      collectTopLevelFramesFromContainer(node.children, outMap);
+    } else if ((node.type === 'FRAME' || node.type === 'COMPONENT') && node.absoluteBoundingBox) {
+      outMap.set(node.id, node);
+    }
+  });
 }
 
 export async function importPrototypeFromFigma(figmaUrl, token, onProgress) {
@@ -114,19 +148,7 @@ export async function importPrototypeFromFigma(figmaUrl, token, onProgress) {
     if (Array.isArray(page.flowStartingPoints) && page.flowStartingPoints.length > 0 && !detectedStartId) {
       detectedStartId = page.flowStartingPoints[0].nodeId;
     }
-    (page.children || []).forEach(node => {
-      if ((node.type === 'FRAME' || node.type === 'COMPONENT' || node.type === 'SECTION') && node.absoluteBoundingBox) {
-        if (node.type === 'SECTION' && Array.isArray(node.children)) {
-          node.children.forEach(sub => {
-            if ((sub.type === 'FRAME' || sub.type === 'COMPONENT') && sub.absoluteBoundingBox) {
-              allFramesMap.set(sub.id, sub);
-            }
-          });
-        } else if (node.type !== 'SECTION') {
-          allFramesMap.set(node.id, node);
-        }
-      }
-    });
+    collectTopLevelFramesFromContainer(page.children, allFramesMap);
   });
 
   if (allFramesMap.size === 0) {
@@ -154,10 +176,9 @@ export async function importPrototypeFromFigma(figmaUrl, token, onProgress) {
   }
 
   if (orderedFrames.length === 0) {
-    const firstPage = pages[0];
-    orderedFrames = ((firstPage && firstPage.children) || []).filter(
-      n => (n.type === 'FRAME' || n.type === 'COMPONENT') && n.absoluteBoundingBox
-    );
+    const firstPageMap = new Map();
+    if (pages[0]) collectTopLevelFramesFromContainer(pages[0].children, firstPageMap);
+    orderedFrames = Array.from(firstPageMap.values());
   }
 
   if (orderedFrames.length === 0) {
@@ -178,8 +199,9 @@ export async function importPrototypeFromFigma(figmaUrl, token, onProgress) {
 
   onProgress('3/3 • Mapeando hotspots e rotas de navegação...');
   const frameIdToScreenId = new Map();
+  const stamp = Date.now();
   orderedFrames.forEach((f, idx) => {
-    frameIdToScreenId.set(f.id, `figma-${Date.now()}-${idx}`);
+    frameIdToScreenId.set(f.id, `figma-${stamp}-${idx}`);
   });
 
   const importedScreens = orderedFrames.map((frame, idx) => {
@@ -202,12 +224,25 @@ export async function importPrototypeFromFigma(figmaUrl, token, onProgress) {
     importedScreens[importedScreens.length - 1].isGoal = true;
   }
 
-  const task = getActiveTask();
+  const proj = getActiveProject();
+  let task = getActiveTask();
+  if (!task) {
+    task = {
+      id: 'task-' + Date.now(),
+      title: fileData.name || 'Tarefa 1: Protótipo Figma',
+      description: 'Descreva o cenário e o objetivo que o participante deve alcançar.',
+      advanceMode: 'hotspot',
+      screens: []
+    };
+    proj.tasks.push(task);
+  }
+
   task.screens = importedScreens;
   if (!task.title || task.title.includes('Primeira missão') || task.title.includes('Nova missão')) {
     task.title = fileData.name || task.title;
   }
 
+  touchProject(proj);
   saveState();
   renderBuilder();
 
@@ -222,9 +257,15 @@ function extractFigmaDestinationsFromNode(node) {
     if (n.transitionNodeID) destinations.push(n.transitionNodeID);
     if (Array.isArray(n.reactions)) {
       n.reactions.forEach(r => {
-        if (r.action && r.action.destinationId) destinations.push(r.action.destinationId);
+        if (r.action && r.action.destinationId && r.action.navigation !== 'SCROLL_TO') {
+          destinations.push(r.action.destinationId);
+        }
         if (Array.isArray(r.actions)) {
-          r.actions.forEach(a => { if (a && a.destinationId) destinations.push(a.destinationId); });
+          r.actions.forEach(a => {
+            if (a && a.destinationId && a.navigation !== 'SCROLL_TO') {
+              destinations.push(a.destinationId);
+            }
+          });
         }
       });
     }
@@ -255,7 +296,7 @@ function extractFigmaHotspots(frameNode, frameBox, frameIdToScreenId) {
             destId = '__BACK__';
             break;
           }
-          if (act.destinationId) {
+          if (act.destinationId && act.navigation !== 'SCROLL_TO') {
             destId = act.destinationId;
             navType = act.navigation || 'NAVIGATE';
             break;
