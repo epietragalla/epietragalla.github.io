@@ -899,9 +899,14 @@
             </div>
 
             <div class="flex flex-wrap gap-2 pt-1">
-              <button type="button" onclick="openBatchUrlDialog()" class="m3-btn m3-btn-tonal flex-1">
+              <button type="button" onclick="openFigmaImportDialog()" class="m3-btn m3-btn-filled flex-1"
+                      style="background-color: var(--md-sys-color-tertiary); color: var(--md-sys-color-on-tertiary);">
+                <span class="material-symbols-rounded text-[20px]">design_services</span>
+                <span>Importar do Figma</span>
+              </button>
+              <button type="button" onclick="openBatchUrlDialog()" class="m3-btn m3-btn-tonal">
                 <span class="material-symbols-rounded text-[20px]">playlist_add</span>
-                <span>Colar Vários Links em Lote</span>
+                <span>Lote URLs</span>
               </button>
               <button type="button" onclick="loadSampleProject()" class="m3-btn m3-btn-outlined"
                 title="Restaurar projeto de exemplo com 2 tarefas">
@@ -1809,7 +1814,7 @@
        ========================================================================== */
     function encodeSharePayload(project) {
       const compact = {
-        v: 4,
+        v: 5,
         gs: appState.googleSheetsUrl || '',
         id: project.id,
         n: project.name,
@@ -1824,7 +1829,10 @@
             na: scr.name,
             u: scr.imageUrl,
             g: scr.isGoal ? 1 : 0,
-            h: [scr.hotspot.x, scr.hotspot.y, scr.hotspot.w, scr.hotspot.h]
+            h: [scr.hotspot.x, scr.hotspot.y, scr.hotspot.w, scr.hotspot.h],
+            hs: Array.isArray(scr.hotspots)
+              ? scr.hotspots.map(item => [item.x, item.y, item.w, item.h, item.targetScreenId || ''])
+              : []
           }))
         }))
       };
@@ -1865,7 +1873,13 @@
                 isGoal: Boolean(sc.g),
                 hotspot: Array.isArray(sc.h)
                   ? { x: sc.h[0], y: sc.h[1], w: sc.h[2], h: sc.h[3] }
-                  : { x: 15, y: 70, w: 70, h: 15 }
+                  : { x: 15, y: 70, w: 70, h: 15 },
+                hotspots: Array.isArray(sc.hs)
+                  ? sc.hs.map(arr => ({
+                      x: arr[0], y: arr[1], w: arr[2], h: arr[3],
+                      targetScreenId: arr[4] || null
+                    }))
+                  : []
               }))
             }))
           }
@@ -2357,6 +2371,298 @@
       showSnackbar(`Tela ${nextNum} adicionada!`);
     }
 
+   function openFigmaImportDialog() {
+      const savedToken = localStorage.getItem('touchmaze_figma_token') || '';
+      document.getElementById('dialog-title').textContent = 'Importar Protótipo do Figma';
+      document.getElementById('dialog-body').innerHTML = `
+        <p class="md-body-small" style="color: var(--md-sys-color-on-surface-variant);">
+          Cole o link do arquivo ou protótipo do Figma e seu <strong>Personal Access Token</strong>. O sistema importará as telas e todas as interações (cliques e destinos) automaticamente.
+        </p>
+
+        <div class="m3-field-group">
+          <label for="figma-url-input" class="md-label-medium">Link do Arquivo ou Protótipo Figma *</label>
+          <input id="figma-url-input" type="url" class="m3-input font-mono text-xs"
+                 placeholder="https://www.figma.com/proto/AbCdEf123456/Nome-do-Projeto?node-id=1-2" />
+        </div>
+
+        <div class="m3-field-group">
+          <label for="figma-token-input" class="md-label-medium">Personal Access Token do Figma (figd_...) *</label>
+          <input id="figma-token-input" type="password" class="m3-input font-mono text-xs"
+                 value="${escapeHtml(savedToken)}"
+                 placeholder="figd_xxxxxxxxxxxxxxxxxxxxxxxxxxxx" />
+          <span class="md-body-small opacity-75">Gerado em: Figma → Settings → Security → Personal access tokens (Read-only).</span>
+        </div>
+
+        <div id="figma-import-status" class="hidden p-3.5 rounded-2xl text-xs flex items-center gap-2.5"
+             style="background-color: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container);">
+          <span class="material-symbols-rounded animate-spin text-[20px]">progress_activity</span>
+          <span id="figma-import-status-text">Lendo estrutura e interações do Figma...</span>
+        </div>
+      `;
+
+      document.getElementById('dialog-actions').innerHTML = `
+        <button type="button" onclick="closeDialog()" class="m3-btn m3-btn-text">Cancelar</button>
+        <button type="button" id="confirm-figma-import-btn" class="m3-btn m3-btn-filled">
+          <span class="material-symbols-rounded text-[18px]">cloud_download</span>
+          <span>Importar Telas e Interações</span>
+        </button>
+      `;
+
+      openDialog();
+
+      document.getElementById('confirm-figma-import-btn').onclick = async () => {
+        const figmaUrl = document.getElementById('figma-url-input').value.trim();
+        const figmaToken = document.getElementById('figma-token-input').value.trim();
+
+        if (!figmaUrl || !figmaToken) {
+          showSnackbar('Preencha o link do Figma e o Personal Access Token.');
+          return;
+        }
+
+        localStorage.setItem('touchmaze_figma_token', figmaToken);
+        const btn = document.getElementById('confirm-figma-import-btn');
+        const statusBox = document.getElementById('figma-import-status');
+        const statusText = document.getElementById('figma-import-status-text');
+
+        btn.disabled = true;
+        statusBox.classList.remove('hidden');
+
+        try {
+          await importPrototypeFromFigma(figmaUrl, figmaToken, (msg) => {
+            statusText.textContent = msg;
+          });
+          closeDialog();
+        } catch (err) {
+          statusBox.style.backgroundColor = 'var(--md-sys-color-error-container)';
+          statusBox.style.color = 'var(--md-sys-color-on-error-container)';
+          statusText.textContent = err.message || 'Erro ao importar do Figma.';
+          btn.disabled = false;
+        }
+      };
+    }
+
+    function parseFigmaUrl(rawUrl) {
+      const fileMatch = rawUrl.match(/figma\.com\/(?:file|design|proto)\/([a-zA-Z0-9]+)/);
+      if (!fileMatch) return null;
+      const fileKey = fileMatch[1];
+
+      let startNodeId = null;
+      try {
+        const u = new URL(rawUrl);
+        const nid = u.searchParams.get('node-id') || u.searchParams.get('starting-point-node-id');
+        if (nid) startNodeId = decodeURIComponent(nid).replace(/-/g, ':');
+      } catch (_) {}
+
+      return { fileKey, startNodeId };
+    }
+
+    async function importPrototypeFromFigma(figmaUrl, token, onProgress) {
+      const parsed = parseFigmaUrl(figmaUrl);
+      if (!parsed) {
+        throw new Error('Link inválido. Use um link figma.com/file/..., /design/... ou /proto/...');
+      }
+
+      const { fileKey, startNodeId } = parsed;
+      const headers = { 'X-Figma-Token': token };
+
+      onProgress('1/3 • Lendo frames e conexões do protótipo no Figma...');
+      const fileResp = await fetch(`https://api.figma.com/v1/files/${fileKey}`, { headers });
+      if (!fileResp.ok) {
+        if (fileResp.status === 403) throw new Error('Token inválido ou sem permissão de leitura neste arquivo Figma.');
+        if (fileResp.status === 404) throw new Error('Arquivo Figma não encontrado. Verifique a URL.');
+        throw new Error(`Erro na API do Figma (${fileResp.status}).`);
+      }
+      const fileData = await fileResp.json();
+
+      // Coleta todos os Frames de nível superior (telas) de todas as páginas
+      const allFramesMap = new Map();
+      const pages = (fileData.document && fileData.document.children) || [];
+      let detectedStartId = startNodeId;
+
+      pages.forEach(page => {
+        if (Array.isArray(page.flowStartingPoints) && page.flowStartingPoints.length > 0 && !detectedStartId) {
+          detectedStartId = page.flowStartingPoints[0].nodeId;
+        }
+        (page.children || []).forEach(node => {
+          if ((node.type === 'FRAME' || node.type === 'COMPONENT' || node.type === 'SECTION') && node.absoluteBoundingBox) {
+            if (node.type === 'SECTION' && Array.isArray(node.children)) {
+              node.children.forEach(sub => {
+                if ((sub.type === 'FRAME' || sub.type === 'COMPONENT') && sub.absoluteBoundingBox) {
+                  allFramesMap.set(sub.id, sub);
+                }
+              });
+            } else if (node.type !== 'SECTION') {
+              allFramesMap.set(node.id, node);
+            }
+          }
+        });
+      });
+
+      if (allFramesMap.size === 0) {
+        throw new Error('Nenhum Frame (tela) encontrado neste arquivo Figma.');
+      }
+
+      // Se houver um nó inicial (flowStartingPoint ou node-id na URL), filtra apenas as telas alcançáveis nesse fluxo
+      let orderedFrames = [];
+      if (detectedStartId && allFramesMap.has(detectedStartId)) {
+        const visited = new Set();
+        const queue = [detectedStartId];
+        while (queue.length > 0) {
+          const currId = queue.shift();
+          if (visited.has(currId) || !allFramesMap.has(currId)) continue;
+          visited.add(currId);
+          const frameNode = allFramesMap.get(currId);
+          orderedFrames.push(frameNode);
+
+          const targets = extractFigmaDestinationsFromNode(frameNode);
+          targets.forEach(tId => {
+            if (tId && allFramesMap.has(tId) && !visited.has(tId)) {
+              queue.push(tId);
+            }
+          });
+        }
+      }
+
+      // Fallback: se não havia ponto inicial definido, importa todos os frames da primeira página
+      if (orderedFrames.length === 0) {
+        const firstPage = pages[0];
+        orderedFrames = ((firstPage && firstPage.children) || []).filter(
+          n => (n.type === 'FRAME' || n.type === 'COMPONENT') && n.absoluteBoundingBox
+        );
+      }
+
+      if (orderedFrames.length === 0) {
+        throw new Error('Não foi possível localizar telas válidas para importar.');
+      }
+
+      onProgress(`2/3 • Renderizando ${orderedFrames.length} tela(s) em alta resolução...`);
+      const idsParam = orderedFrames.map(f => f.id).join(',');
+      const imgResp = await fetch(
+        `https://api.figma.com/v1/images/${fileKey}?ids=${encodeURIComponent(idsParam)}&format=png&scale=2`,
+        { headers }
+      );
+      if (!imgResp.ok) {
+        throw new Error('Falha ao gerar imagens das telas no Figma.');
+      }
+      const imgData = await imgResp.json();
+      const imageUrlsById = imgData.images || {};
+
+      onProgress('3/3 • Mapeando hotspots e rotas de navegação...');
+      const frameIdToScreenId = new Map();
+      orderedFrames.forEach((f, idx) => {
+        frameIdToScreenId.set(f.id, `figma-${Date.now()}-${idx}`);
+      });
+
+      const importedScreens = orderedFrames.map((frame, idx) => {
+        const fBox = frame.absoluteBoundingBox;
+        const rawHotspots = extractFigmaHotspots(frame, fBox, frameIdToScreenId);
+        const primaryHs = rawHotspots[0] || { x: 15, y: 75, w: 70, h: 14, targetScreenId: null };
+
+        return {
+          id: frameIdToScreenId.get(frame.id),
+          figmaNodeId: frame.id,
+          name: frame.name || `Tela ${idx + 1}`,
+          imageUrl: imageUrlsById[frame.id] || '',
+          isGoal: rawHotspots.length === 0 && idx > 0, // Telas sem saída no fluxo são marcadas como destino final
+          hotspot: { x: primaryHs.x, y: primaryHs.y, w: primaryHs.w, h: primaryHs.h },
+          hotspots: rawHotspots // Lista completa de interações desta tela no Figma
+        };
+      });
+
+      // Garante que pelo menos 1 tela seja marcada como final
+      if (!importedScreens.some(s => s.isGoal) && importedScreens.length > 0) {
+        importedScreens[importedScreens.length - 1].isGoal = true;
+      }
+
+      const task = getActiveTask();
+      task.screens = importedScreens;
+      if (!task.title || task.title.includes('Primeira missão') || task.title.includes('Nova missão')) {
+        task.title = fileData.name || task.title;
+      }
+
+      saveState();
+      renderBuilder();
+
+      const totalLinks = importedScreens.reduce((acc, s) => acc + (s.hotspots ? s.hotspots.length : 0), 0);
+      showSnackbar(`✓ ${importedScreens.length} tela(s) e ${totalLinks} interação(ões) importadas do Figma!`);
+    }
+
+    function extractFigmaDestinationsFromNode(node) {
+      const destinations = [];
+      function walk(n) {
+        if (!n) return;
+        if (n.transitionNodeID) destinations.push(n.transitionNodeID);
+        if (Array.isArray(n.reactions)) {
+          n.reactions.forEach(r => {
+            if (r.action && r.action.destinationId) destinations.push(r.action.destinationId);
+            if (Array.isArray(r.actions)) {
+              r.actions.forEach(a => { if (a && a.destinationId) destinations.push(a.destinationId); });
+            }
+          });
+        }
+        if (Array.isArray(n.children)) n.children.forEach(walk);
+      }
+      walk(node);
+      return destinations;
+    }
+
+    function extractFigmaHotspots(frameNode, frameBox, frameIdToScreenId) {
+      const results = [];
+
+      function walk(n) {
+        if (!n || n.visible === false) return;
+
+        let destId = n.transitionNodeID || null;
+        let navType = 'NAVIGATE';
+
+        if (Array.isArray(n.reactions) && n.reactions.length > 0) {
+          for (const r of n.reactions) {
+            const triggerType = r.trigger && r.trigger.type;
+            if (triggerType && triggerType !== 'ON_CLICK' && triggerType !== 'ON_TAP') continue;
+
+            const act = r.action || (Array.isArray(r.actions) && r.actions[0]);
+            if (act) {
+              if (act.type === 'BACK') {
+                navType = 'BACK';
+                destId = '__BACK__';
+                break;
+              }
+              if (act.destinationId) {
+                destId = act.destinationId;
+                navType = act.navigation || 'NAVIGATE';
+                break;
+              }
+            }
+          }
+        }
+
+        if (destId && n.absoluteBoundingBox && frameBox.width > 0 && frameBox.height > 0) {
+          const b = n.absoluteBoundingBox;
+          const x = Math.max(0, Math.min(100, ((b.x - frameBox.x) / frameBox.width) * 100));
+          const y = Math.max(0, Math.min(100, ((b.y - frameBox.y) / frameBox.height) * 100));
+          const w = Math.max(4, Math.min(100 - x, (b.width / frameBox.width) * 100));
+          const h = Math.max(4, Math.min(100 - y, (b.height / frameBox.height) * 100));
+
+          results.push({
+            label: n.name || 'Interação',
+            x: Number(x.toFixed(1)),
+            y: Number(y.toFixed(1)),
+            w: Number(w.toFixed(1)),
+            h: Number(h.toFixed(1)),
+            navType,
+            targetScreenId: destId === '__BACK__' ? '__BACK__' : (frameIdToScreenId.get(destId) || null)
+          });
+        }
+
+        if (Array.isArray(n.children)) {
+          n.children.forEach(walk);
+        }
+      }
+
+      walk(frameNode);
+      return results;
+    }
+
     function openBatchUrlDialog() {
       document.getElementById('dialog-title').textContent = 'Adicionar Várias Telas por Link';
       document.getElementById('dialog-body').innerHTML = `
@@ -2514,7 +2820,7 @@
             <span class="material-symbols-rounded text-4xl" style="color: var(--md-sys-color-outline);">add_link</span>
             <p class="md-title-medium">Nenhuma tela adicionada nesta tarefa</p>
             <p class="md-body-small max-w-md" style="color: var(--md-sys-color-on-surface-variant);">
-              Cole o link (URL) de uma imagem no campo ao lado para montar o fluxo desta tarefa.
+              Cole o link de uma imagem ou clique em "Importar do Figma" para trazer seu protótipo completo.
             </p>
           </div>
         `;
@@ -2535,6 +2841,19 @@
           ? driveImageCache.get(driveId)
           : screen.imageUrl;
 
+        const screenHotspots = (Array.isArray(screen.hotspots) && screen.hotspots.length > 0)
+          ? screen.hotspots
+          : [screen.hotspot];
+
+        const hotspotsBoxesHtml = screenHotspots.map(h => `
+          <div class="absolute border-2 border-dashed border-emerald-400 bg-emerald-400/25 rounded"
+               style="left:${h.x}%; top:${h.y}%; width:${h.w}%; height:${h.h}%;"></div>
+        `).join('');
+
+        const hotspotBadgeText = screenHotspots.length > 1
+          ? `${screenHotspots.length} interações (Figma)`
+          : `Hotspot (${Math.round(screen.hotspot.w)}%×${Math.round(screen.hotspot.h)}%)`;
+
         card.innerHTML = `
           <div class="relative ${thumbClasses} rounded-xl overflow-hidden border shrink-0 bg-neutral-900 cursor-pointer group"
                style="border-color: var(--md-sys-color-outline-variant);"
@@ -2543,8 +2862,7 @@
                  referrerpolicy="no-referrer"
                  onerror="handleScreenImgError(this, '${fallbackPlaceholder}')"
                  class="w-full h-full object-cover" />
-            <div class="absolute border-2 border-dashed border-emerald-400 bg-emerald-400/25 rounded"
-                 style="left:${screen.hotspot.x}%; top:${screen.hotspot.y}%; width:${screen.hotspot.w}%; height:${screen.hotspot.h}%;"></div>
+            ${hotspotsBoxesHtml}
             <div class="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-xs font-medium text-center p-1">
               Editar Alvo
             </div>
@@ -2582,7 +2900,7 @@
               ${!screen.isGoal ? `
                 <button type="button" onclick="openHotspotEditor(${idx})" class="m3-chip">
                   <span class="material-symbols-rounded text-[18px]">ads_click</span>
-                  <span>Hotspot (${Math.round(screen.hotspot.w)}%×${Math.round(screen.hotspot.h)}%)</span>
+                  <span>${hotspotBadgeText}</span>
                 </button>
               ` : `
                 <span class="md-body-small px-1" style="color: var(--md-sys-color-success);">✓ Conclui esta tarefa</span>
@@ -2604,7 +2922,6 @@
         `;
         list.appendChild(card);
 
-        // Se for link do Google Drive e ainda não estiver no cache, busca via Apps Script imediatamente
         if (driveId && !driveImageCache.has(driveId) && appState.googleSheetsUrl) {
           fetchDriveImageViaAppsScript(driveId).then(base64Url => {
             const thumbEl = document.getElementById(`builder-thumb-${screen.id}`);
@@ -2899,10 +3216,10 @@
         startTime: performance.now(),
         timestamp: new Date().toISOString(),
         currentScreenIndex: 0,
+        navigationStack: [0],
         taps: []
       };
 
-      // Se for um projeto de celular sendo testado em um dispositivo celular real, ativa modo imersivo
       const shouldUseNativeMobileImmersive = (projectRunState.project.deviceType !== 'desktop') && isRealMobileDevice();
       setNativeMobileImmersive(shouldUseNativeMobileImmersive);
 
@@ -2996,14 +3313,21 @@
       const sIdx = activeTaskRun.currentScreenIndex;
       const task = activeTaskRun.task;
       const currentScreen = task.screens[sIdx];
-      const hs = currentScreen.hotspot;
 
-      const isInsideHotspot =
+      // Verifica todos os hotspots da tela (suporta tanto 1 hotspot manual quanto múltiplos do Figma)
+      const candidates = (Array.isArray(currentScreen.hotspots) && currentScreen.hotspots.length > 0)
+        ? currentScreen.hotspots
+        : [currentScreen.hotspot];
+
+      const matchedHotspot = candidates.find(hs =>
+        hs &&
         xPct >= hs.x &&
         xPct <= (hs.x + hs.w) &&
         yPct >= hs.y &&
-        yPct <= (hs.y + hs.h);
+        yPct <= (hs.y + hs.h)
+      );
 
+      const isInsideHotspot = Boolean(matchedHotspot);
       const hitSuccess = task.advanceMode === 'any' ? true : isInsideHotspot;
 
       activeTaskRun.taps.push({
@@ -3025,12 +3349,37 @@
       setTimeout(() => ripple.remove(), 700);
 
       if (hitSuccess) {
-        if (currentScreen.isGoal || sIdx >= task.screens.length - 1) {
+        if (currentScreen.isGoal) {
+          setTimeout(() => completeCurrentTaskAndAdvance(true), 250);
+          return;
+        }
+
+        // Resolve a próxima tela: destino específico do Figma (ou ação BACK) ou próxima tela sequencial
+        let nextIndex = -1;
+        if (matchedHotspot && matchedHotspot.targetScreenId) {
+          if (matchedHotspot.targetScreenId === '__BACK__') {
+            if (activeTaskRun.navigationStack && activeTaskRun.navigationStack.length > 1) {
+              activeTaskRun.navigationStack.pop();
+              nextIndex = activeTaskRun.navigationStack[activeTaskRun.navigationStack.length - 1];
+            } else {
+              nextIndex = Math.max(0, sIdx - 1);
+            }
+          } else {
+            nextIndex = task.screens.findIndex(sc => sc.id === matchedHotspot.targetScreenId);
+          }
+        }
+
+        if (nextIndex === -1) {
+          nextIndex = sIdx + 1;
+        }
+
+        if (nextIndex >= task.screens.length) {
           setTimeout(() => completeCurrentTaskAndAdvance(true), 250);
         } else {
           setTimeout(() => {
             if (!activeTaskRun) return;
-            activeTaskRun.currentScreenIndex++;
+            activeTaskRun.currentScreenIndex = nextIndex;
+            if (activeTaskRun.navigationStack) activeTaskRun.navigationStack.push(nextIndex);
             renderPlayerScreen();
           }, 210);
         }
