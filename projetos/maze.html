@@ -367,6 +367,95 @@
       position: relative;
       overflow: hidden;
       user-select: none;
+      transition: max-width 0.3s cubic-bezier(0.2, 0, 0, 1), aspect-ratio 0.3s cubic-bezier(0.2, 0, 0, 1), border-radius 0.3s ease;
+    }
+
+    /* Desktop Device Frame */
+    .phone-chassis.desktop-mode {
+      max-width: 960px;
+      aspect-ratio: 16 / 10;
+      border-radius: 16px;
+      border: 6px solid #1E1F25;
+    }
+
+    /* Fullscreen native mobile/desktop test mode */
+    .fullscreen-player-active {
+      position: fixed !important;
+      inset: 0 !important;
+      z-index: 90 !important;
+      background-color: #000000 !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      padding: 0 !important;
+    }
+    .fullscreen-player-active .phone-chassis {
+      max-width: 100vw;
+      width: 100vw;
+      height: 100dvh;
+      aspect-ratio: auto;
+      border: none;
+      border-radius: 0;
+    }
+
+    /* M3 Segmented Button */
+    .m3-segmented-group {
+      display: inline-flex;
+      border-radius: 9999px;
+      border: 1px solid var(--md-sys-color-outline);
+      overflow: hidden;
+      min-height: 44px;
+    }
+    .m3-segmented-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 0 16px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      border: none;
+      background: transparent;
+      color: var(--md-sys-color-on-surface);
+      cursor: pointer;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    .m3-segmented-btn + .m3-segmented-btn {
+      border-left: 1px solid var(--md-sys-color-outline);
+    }
+    .m3-segmented-btn.active {
+      background-color: var(--md-sys-color-secondary-container);
+      color: var(--md-sys-color-on-secondary-container);
+    }
+
+    /* Post-Task Emoticon Rating Cards */
+    .ease-rating-btn {
+      min-width: 64px;
+      min-height: 88px;
+      border-radius: 20px;
+      border: 1.5px solid var(--md-sys-color-outline-variant);
+      background-color: var(--md-sys-color-surface-container-low);
+      color: var(--md-sys-color-on-surface);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 10px 6px;
+      cursor: pointer;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .ease-rating-btn:hover {
+      transform: translateY(-3px) scale(1.03);
+      border-color: var(--md-sys-color-primary);
+      background-color: var(--md-sys-color-surface-container-high);
+      box-shadow: var(--md-sys-elevation-2);
+    }
+    .ease-rating-btn:active, .ease-rating-btn.selected {
+      transform: scale(0.98);
+      border-color: var(--md-sys-color-primary);
+      background-color: var(--md-sys-color-primary-container);
+      color: var(--md-sys-color-on-primary-container);
     }
 
     /* Fullscreen native mobile test mode */
@@ -499,7 +588,7 @@
     <main id="view-builder" class="flex-1 p-4 md:p-6 max-w-7xl w-full mx-auto animate-expressive flex flex-col gap-6">
 
       <!-- PROJECT SELECTOR & MANAGEMENT BAR -->
-      <section class="m3-card-elevated p-4 md:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <section class="m3-card-elevated p-4 md:p-5 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div class="flex flex-col sm:flex-row sm:items-center gap-3 flex-1 min-w-0">
           <div class="flex items-center gap-2.5 shrink-0">
             <div class="w-10 h-10 rounded-xl flex items-center justify-center"
@@ -508,7 +597,7 @@
             </div>
             <div>
               <span class="md-label-small uppercase tracking-wider block" style="color: var(--md-sys-color-primary);">Projeto Ativo</span>
-              <span class="md-body-small" style="color: var(--md-sys-color-on-surface-variant);">Selecione ou crie um estudo</span>
+              <span class="md-body-small" style="color: var(--md-sys-color-on-surface-variant);">Estudo e dispositivo</span>
             </div>
           </div>
 
@@ -526,7 +615,19 @@
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <div class="flex flex-wrap items-center gap-3 shrink-0">
+          <!-- Device Type Segmented Button (Celular vs Desktop) -->
+          <div class="m3-segmented-group" role="group" aria-label="Tipo de tela do projeto">
+            <button type="button" id="device-mobile-btn" onclick="setProjectDeviceType('mobile')" class="m3-segmented-btn active">
+              <span class="material-symbols-rounded text-[18px]">smartphone</span>
+              <span>Celular</span>
+            </button>
+            <button type="button" id="device-desktop-btn" onclick="setProjectDeviceType('desktop')" class="m3-segmented-btn">
+              <span class="material-symbols-rounded text-[18px]">desktop_windows</span>
+              <span>Desktop</span>
+            </button>
+          </div>
+
           <button type="button" onclick="createNewProject()" class="m3-btn m3-btn-tonal">
             <span class="material-symbols-rounded text-[20px]">create_new_folder</span>
             <span>Novo Projeto</span>
@@ -707,15 +808,22 @@
 
       <!-- STAGE 0: BOAS-VINDAS DO PROJETO (PROJECT WELCOME) -->
       <div id="player-stage-welcome" class="w-full max-w-lg m3-card-expressive p-6 md:p-8 flex flex-col gap-6">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-2">
           <span class="px-3 py-1 rounded-full md-label-medium inline-flex items-center gap-1.5"
                 style="background-color: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container);">
             <span class="material-symbols-rounded text-[18px]">science</span>
             Estudo de Usabilidade
           </span>
-          <span id="welcome-tasks-badge" class="md-label-medium" style="color: var(--md-sys-color-on-surface-variant);">
-            2 tarefas
-          </span>
+          <div class="flex items-center gap-2">
+            <span id="welcome-device-badge" class="px-2.5 py-1 rounded-full md-label-small inline-flex items-center gap-1"
+                  style="background-color: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container);">
+              <span class="material-symbols-rounded text-[15px]">smartphone</span>
+              Celular
+            </span>
+            <span id="welcome-tasks-badge" class="md-label-medium" style="color: var(--md-sys-color-on-surface-variant);">
+              2 tarefas
+            </span>
+          </div>
         </div>
 
         <div class="flex flex-col gap-2">
@@ -725,7 +833,7 @@
           <h2 id="welcome-project-title" class="md-headline-medium">
             Nome do Projeto
           </h2>
-          <p class="md-body-large mt-1" style="color: var(--md-sys-color-on-surface-variant);">
+          <p id="welcome-description-text" class="md-body-large mt-1" style="color: var(--md-sys-color-on-surface-variant);">
             Você realizará uma sequência de <strong id="welcome-tasks-count-text">2 tarefas</strong> interativas na tela de um smartphone. Leia a instrução de cada missão antes de começar.
           </p>
         </div>
@@ -737,23 +845,23 @@
           </div>
         </div>
 
-        <div class="flex flex-col sm:flex-row gap-3 pt-1">
-          <button onclick="beginProjectSequence(false)" class="m3-btn m3-btn-filled flex-1 h-14 text-base">
-            <span class="material-symbols-rounded">arrow_forward</span>
-            <span>Começar Primeira Tarefa</span>
+        <div class="flex flex-col sm:flex-row gap-3 pt-2">
+          <button onclick="beginProjectSequence(false)" class="m3-btn m3-btn-filled flex-1">
+            <span class="material-symbols-rounded">play_arrow</span>
+            <span>Iniciar Estudo</span>
           </button>
-          <button onclick="beginProjectSequence(true)" class="m3-btn m3-btn-tonal" title="Abrir em tela cheia">
+          <button onclick="beginProjectSequence(true)" class="m3-btn m3-btn-tonal">
             <span class="material-symbols-rounded">fullscreen</span>
             <span>Tela Cheia</span>
           </button>
         </div>
       </div>
 
-      <!-- STAGE A: TELA DE INSTRUÇÃO DA TAREFA ATUAL (PRE-TASK BRIEFING) -->
-      <div id="player-stage-intro" class="hidden w-full max-w-lg m3-card-expressive p-6 md:p-8 flex flex-col gap-6">
-        <div class="flex items-center justify-between">
-          <span id="intro-task-step-pill" class="px-3 py-1 rounded-full md-label-medium inline-flex items-center gap-1.5"
-                style="background-color: var(--md-sys-color-tertiary-container); color: var(--md-sys-color-on-tertiary-container);">
+      <!-- STAGE A: TELA ANTES DA TAREFA (TASK BRIEFING) -->
+      <div id="player-stage-intro" class="hidden w-full max-w-lg m3-card-expressive p-6 md:p-8 flex flex-col gap-6 animate-expressive">
+        <div class="flex items-center justify-between gap-2">
+          <span id="intro-task-step-pill" class="px-3 py-1 rounded-full md-label-medium"
+                style="background-color: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container);">
             Tarefa 1 de 2
           </span>
           <span id="intro-steps-badge" class="md-label-medium" style="color: var(--md-sys-color-on-surface-variant);">
@@ -761,56 +869,56 @@
           </span>
         </div>
 
-        <div class="flex flex-col gap-3">
+        <div class="flex flex-col gap-2">
           <p class="md-label-large uppercase tracking-wider" style="color: var(--md-sys-color-primary);">
-            Instrução da Missão
+            Sua Missão
           </p>
-          <h2 id="intro-task-title" class="md-headline-medium">
+          <h2 id="intro-task-title" class="md-headline-small">
             Título da Tarefa
           </h2>
-          <div class="p-4 rounded-2xl" style="background-color: var(--md-sys-color-surface-container);">
-            <p id="intro-task-desc" class="md-body-large" style="color: var(--md-sys-color-on-surface);">
-              Descrição da tarefa...
-            </p>
-          </div>
+          <p id="intro-task-desc" class="md-body-large mt-1" style="color: var(--md-sys-color-on-surface-variant);">
+            Instrução detalhada da tarefa.
+          </p>
         </div>
 
         <div class="flex flex-col sm:flex-row gap-3 pt-2">
-          <button onclick="startCurrentTaskSession()" class="m3-btn m3-btn-filled flex-1 text-base h-14">
-            <span class="material-symbols-rounded">play_arrow</span>
-            <span>Iniciar Tarefa</span>
+          <button onclick="startCurrentTaskSession()" class="m3-btn m3-btn-filled flex-1">
+            <span class="material-symbols-rounded">touch_app</span>
+            <span>Começar Tarefa</span>
+          </button>
+          <button onclick="resetPlayerToWelcome()" class="m3-btn m3-btn-text">
+            <span>Voltar</span>
           </button>
         </div>
       </div>
 
-      <!-- STAGE B: SIMULADOR MOBILE ATIVO (CAPTURADOR DE TOQUES) -->
+      <!-- STAGE B: CAPTURA DE TOQUES ATIVA (DEVICE FRAME) -->
       <div id="player-stage-active" class="hidden w-full flex flex-col items-center gap-4">
-        <!-- Top Floating Control Bar during test -->
-        <div id="player-floating-bar" class="w-full max-w-md flex items-center justify-between gap-2 px-4 py-2 rounded-full border shadow-sm"
-             style="background-color: var(--md-sys-color-surface-container-high); border-color: var(--md-sys-color-outline-variant);">
+        <!-- Floating Session Bar -->
+        <div class="w-full max-w-2xl px-4 py-2.5 rounded-full flex items-center justify-between gap-2 shadow-sm border"
+             style="background-color: var(--md-sys-color-surface-container-low); border-color: var(--md-sys-color-outline-variant);">
           <div class="flex items-center gap-2 min-w-0">
-            <span class="w-2.5 h-2.5 rounded-full animate-pulse shrink-0" style="background-color: var(--md-sys-color-error);"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
             <span id="player-progress-label" class="md-label-large truncate">Tarefa 1/2 • Tela 1/3</span>
           </div>
-
-          <div class="flex items-center gap-1">
-            <span id="player-timer-display" class="md-label-medium font-mono px-2" style="color: var(--md-sys-color-on-surface-variant);">00:00</span>
-            <button onclick="openTaskReminderDialog()" class="m3-icon-btn" aria-label="Relembrar instrução da tarefa" title="Ver instrução da tarefa">
-              <span class="material-symbols-rounded text-[20px]">help</span>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span id="player-timer-display" class="md-label-medium font-mono px-2">00:00</span>
+            <button onclick="openTaskReminderDialog()" class="m3-icon-btn !w-10 !h-10 !min-w-0 !min-h-0" aria-label="Ver instrução da tarefa" title="Lembrar tarefa">
+              <span class="material-symbols-rounded text-[20px]">help_outline</span>
             </button>
-            <button onclick="toggleFullscreenPlayer()" class="m3-icon-btn" aria-label="Alternar tela cheia" title="Alternar tela cheia">
+            <button onclick="toggleFullscreenPlayer()" class="m3-icon-btn !w-10 !h-10 !min-w-0 !min-h-0" aria-label="Alternar tela cheia" title="Tela cheia">
               <span id="fullscreen-icon" class="material-symbols-rounded text-[20px]">fullscreen</span>
             </button>
-            <button onclick="abandonSession()" class="m3-icon-btn" aria-label="Pular ou encerrar tarefa" title="Pular tarefa">
-              <span class="material-symbols-rounded text-[20px]">skip_next</span>
+            <button onclick="abandonSession()" class="m3-icon-btn !w-10 !h-10 !min-w-0 !min-h-0" aria-label="Pular ou encerrar tarefa" title="Pular tarefa">
+              <span class="material-symbols-rounded text-[20px]" style="color: var(--md-sys-color-error);">skip_next</span>
             </button>
           </div>
         </div>
 
-        <!-- Mobile Device Frame -->
+        <!-- Mobile / Desktop Device Frame -->
         <div class="phone-chassis flex flex-col" id="phone-chassis-container">
           <!-- Simulated Mobile Status Bar -->
-          <div class="h-7 px-5 flex items-center justify-between text-white text-[11px] font-medium bg-black/90 shrink-0 z-20">
+          <div id="chassis-mobile-bar" class="h-7 px-5 flex items-center justify-between text-white text-[11px] font-medium bg-black/90 shrink-0 z-20">
             <span>09:41</span>
             <div class="w-20 h-4 bg-black rounded-full border border-neutral-800"></div>
             <div class="flex items-center gap-1">
@@ -818,6 +926,19 @@
               <span class="material-symbols-rounded text-[14px]">wifi</span>
               <span class="material-symbols-rounded text-[14px]">battery_full</span>
             </div>
+          </div>
+
+          <!-- Simulated Desktop Browser Top Chrome -->
+          <div id="chassis-desktop-bar" class="hidden h-8 px-3 flex items-center justify-between bg-neutral-900 text-neutral-300 text-xs shrink-0 z-20 border-b border-neutral-800">
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-red-500/80"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-400/80"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500/80"></span>
+            </div>
+            <div class="px-4 py-0.5 rounded-full bg-neutral-800 text-[11px] text-neutral-400 truncate max-w-[260px]">
+              prototipo.touchmaze.app
+            </div>
+            <span class="material-symbols-rounded text-[15px] text-neutral-500">lock</span>
           </div>
 
           <!-- Interactive Touch Screen Surface -->
@@ -841,9 +962,68 @@
           </div>
 
           <!-- Simulated Mobile Gesture Home Indicator -->
-          <div class="h-5 bg-black/95 flex items-center justify-center shrink-0 z-20">
+          <div id="chassis-mobile-home" class="h-5 bg-black/95 flex items-center justify-center shrink-0 z-20">
             <div class="w-28 h-1 rounded-full bg-white/40"></div>
           </div>
+        </div>
+      </div>
+
+      <!-- STAGE B2: AVALIAÇÃO PÓS-TAREFA (ESCALA DE FACILIDADE 1 A 5 COM EMOTICONS) -->
+      <div id="player-stage-rating" class="hidden w-full max-w-xl m3-card-expressive p-6 md:p-8 flex flex-col gap-6 animate-expressive">
+        <div class="flex items-center justify-between gap-2">
+          <span class="px-3 py-1 rounded-full md-label-medium inline-flex items-center gap-1.5"
+                style="background-color: var(--md-sys-color-success-container); color: var(--md-sys-color-on-success-container);">
+            <span class="material-symbols-rounded text-[18px]">check_circle</span>
+            Tarefa Finalizada
+          </span>
+          <span id="rating-task-progress" class="md-label-medium" style="color: var(--md-sys-color-on-surface-variant);">
+            Tarefa 1 de 2
+          </span>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <p id="rating-completed-task-name" class="md-label-large" style="color: var(--md-sys-color-primary);">
+            Nome da tarefa concluída
+          </p>
+          <h2 class="md-headline-small">
+            Quão fácil ou difícil foi realizar esta tarefa?
+          </h2>
+          <p class="md-body-medium" style="color: var(--md-sys-color-on-surface-variant);">
+            Toque na carinha que melhor representa a sua experiência nesta etapa (de 1 muito difícil até 5 muito fácil).
+          </p>
+        </div>
+
+        <!-- 5 Emoticon Rating Buttons -->
+        <div class="grid grid-cols-5 gap-2 sm:gap-3 pt-1" role="radiogroup" aria-label="Avaliação de facilidade de 1 a 5">
+          <button type="button" onclick="submitTaskEaseRating(1, this)" class="ease-rating-btn" aria-label="1 - Muito difícil">
+            <span class="text-3xl sm:text-4xl leading-none" aria-hidden="true">😫</span>
+            <span class="md-title-small font-bold">1</span>
+            <span class="text-[11px] leading-tight text-center font-medium">Muito difícil</span>
+          </button>
+
+          <button type="button" onclick="submitTaskEaseRating(2, this)" class="ease-rating-btn" aria-label="2 - Difícil">
+            <span class="text-3xl sm:text-4xl leading-none" aria-hidden="true">🙁</span>
+            <span class="md-title-small font-bold">2</span>
+            <span class="text-[11px] leading-tight text-center font-medium">Difícil</span>
+          </button>
+
+          <button type="button" onclick="submitTaskEaseRating(3, this)" class="ease-rating-btn" aria-label="3 - Neutro">
+            <span class="text-3xl sm:text-4xl leading-none" aria-hidden="true">😐</span>
+            <span class="md-title-small font-bold">3</span>
+            <span class="text-[11px] leading-tight text-center font-medium">Neutro</span>
+          </button>
+
+          <button type="button" onclick="submitTaskEaseRating(4, this)" class="ease-rating-btn" aria-label="4 - Fácil">
+            <span class="text-3xl sm:text-4xl leading-none" aria-hidden="true">🙂</span>
+            <span class="md-title-small font-bold">4</span>
+            <span class="text-[11px] leading-tight text-center font-medium">Fácil</span>
+          </button>
+
+          <button type="button" onclick="submitTaskEaseRating(5, this)" class="ease-rating-btn" aria-label="5 - Muito fácil">
+            <span class="text-3xl sm:text-4xl leading-none" aria-hidden="true">😄</span>
+            <span class="md-title-small font-bold">5</span>
+            <span class="text-[11px] leading-tight text-center font-medium">Muito fácil</span>
+          </button>
         </div>
       </div>
 
@@ -940,17 +1120,17 @@
         <!-- Project & Task Selectors -->
         <div class="m3-card-elevated p-4 flex flex-col sm:flex-row gap-4 items-stretch sm:items-center">
           <div class="flex-1 flex flex-col gap-1">
-            <label for="analytics-project-select" class="md-label-small uppercase" style="color: var(--md-sys-color-on-surface-variant);">Projeto</label>
-            <select id="analytics-project-select" onchange="selectAnalyticsProject(this.value)" class="m3-input !min-h-[46px] !py-2 font-medium"></select>
+            <label for="analytics-project-select" class="md-label-small" style="color: var(--md-sys-color-on-surface-variant);">Projeto</label>
+            <select id="analytics-project-select" onchange="selectAnalyticsProject(this.value)" class="m3-input !min-h-[44px] !py-1.5 cursor-pointer"></select>
           </div>
           <div class="flex-1 flex flex-col gap-1">
-            <label for="analytics-task-select" class="md-label-small uppercase" style="color: var(--md-sys-color-on-surface-variant);">Tarefa Analisada</label>
-            <select id="analytics-task-select" onchange="selectAnalyticsTask(this.value)" class="m3-input !min-h-[46px] !py-2 font-medium"></select>
+            <label for="analytics-task-select" class="md-label-small" style="color: var(--md-sys-color-on-surface-variant);">Tarefa</label>
+            <select id="analytics-task-select" onchange="selectAnalyticsTask(this.value)" class="m3-input !min-h-[44px] !py-1.5 cursor-pointer"></select>
           </div>
         </div>
 
-        <!-- 4 KPI Cards (M3 Elevated) -->
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- 5 KPI Cards (M3 Elevated) -->
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
           <div class="m3-card-elevated p-5 flex flex-col gap-1">
             <div class="flex items-center justify-between">
               <span class="md-label-medium" style="color: var(--md-sys-color-on-surface-variant);">Sessões na Tarefa</span>
@@ -986,6 +1166,15 @@
             <span id="kpi-misclick-rate" class="md-display-small">0%</span>
             <span class="md-body-small" style="color: var(--md-sys-color-on-surface-variant);">Toques fora do hotspot</span>
           </div>
+
+          <div class="m3-card-elevated p-5 flex flex-col gap-1 col-span-2 md:col-span-1">
+            <div class="flex items-center justify-between">
+              <span class="md-label-medium" style="color: var(--md-sys-color-on-surface-variant);">Facilidade Média</span>
+              <span id="kpi-ease-emoji" class="text-xl leading-none" aria-hidden="true">😐</span>
+            </div>
+            <span id="kpi-ease-score" class="md-display-small">—</span>
+            <span id="kpi-ease-label" class="md-body-small" style="color: var(--md-sys-color-on-surface-variant);">Escala 1 a 5</span>
+          </div>
         </div>
 
         <!-- Heatmap Viewer + Session Log Grid -->
@@ -1018,7 +1207,7 @@
             <!-- Heatmap Frame -->
             <div class="flex flex-col items-center justify-center p-4 rounded-2xl"
                  style="background-color: var(--md-sys-color-surface-container);">
-              <div class="relative w-full max-w-[300px] aspect-[9/18] rounded-2xl overflow-hidden shadow-lg border bg-black"
+              <div id="heatmap-frame-box" class="relative w-full max-w-[300px] aspect-[9/19.2] rounded-2xl overflow-hidden shadow-lg border bg-black transition-all"
                    style="border-color: var(--md-sys-color-outline-variant);">
                 <img id="heatmap-bg-img" src="" alt="Tela analisada" class="w-full h-full object-cover" />
                 <canvas id="heatmap-canvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
@@ -1117,17 +1306,31 @@
        ========================================================================== */
     const STORAGE_KEY = 'touchmaze_m3_multiproject_v2';
 
+    const EASE_SCALE_META = {
+      1: { emoji: '😫', label: 'Muito difícil' },
+      2: { emoji: '🙁', label: 'Difícil' },
+      3: { emoji: '😐', label: 'Neutro' },
+      4: { emoji: '🙂', label: 'Fácil' },
+      5: { emoji: '😄', label: 'Muito fácil' }
+    };
+
+    function getEaseMetaForScore(score) {
+      if (!score || isNaN(score)) return { emoji: '😐', label: 'Sem avaliações' };
+      const rounded = Math.max(1, Math.min(5, Math.round(score)));
+      return EASE_SCALE_META[rounded];
+    }
+
     // Generate crisp SVG data URLs for instant offline/online demo
-    function makeMockScreenUrl(svgInner) {
+    function makeMockScreenUrl(svgInner, width = 360, height = 720) {
       return 'data:image/svg+xml;utf8,' + encodeURIComponent(`
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 720" width="360" height="720">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">
           <defs>
             <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stop-color="#F8F9FF"/>
               <stop offset="100%" stop-color="#EEF1FA"/>
             </linearGradient>
           </defs>
-          <rect width="360" height="720" fill="url(#bgGrad)"/>
+          <rect width="${width}" height="${height}" fill="url(#bgGrad)"/>
           ${svgInner}
         </svg>
       `);
@@ -1217,6 +1420,7 @@
       return {
         id: 'proj-sample-1',
         name: 'App NovaRun E-commerce',
+        deviceType: 'mobile',
         createdAt: new Date().toISOString(),
         tasks: [
           {
@@ -1245,13 +1449,67 @@
       };
     }
 
+    function buildDesktopSampleProject() {
+      const d1 = makeMockScreenUrl(`
+        <rect x="0" y="0" width="1280" height="72" fill="#FFFFFF"/>
+        <text x="48" y="44" font-family="sans-serif" font-size="24" font-weight="bold" fill="#1A1B21">Painel Financeiro Web</text>
+        <rect x="1040" y="16" width="192" height="40" rx="20" fill="#4A5D9E"/>
+        <text x="1076" y="41" font-family="sans-serif" font-size="15" font-weight="bold" fill="#FFFFFF">+ Nova Transferência</text>
+        <rect x="48" y="112" width="570" height="220" rx="24" fill="#DCE1FF"/>
+        <text x="80" y="165" font-family="sans-serif" font-size="16" fill="#00164E">Saldo Disponível</text>
+        <text x="80" y="218" font-family="sans-serif" font-size="42" font-weight="bold" fill="#00164E">R$ 24.850,00</text>
+        <rect x="652" y="112" width="580" height="220" rx="24" fill="#FFFFFF" stroke="#C5C6D0"/>
+        <text x="684" y="165" font-family="sans-serif" font-size="18" font-weight="bold" fill="#1A1B21">Atalhos Rápidos</text>
+        <rect x="684" y="195" width="160" height="100" rx="16" fill="#FED7F9"/>
+        <text x="724" y="252" font-family="sans-serif" font-size="16" font-weight="bold" fill="#2B122B">Pix / TED</text>
+      `, 1280, 800);
+
+      const d2 = makeMockScreenUrl(`
+        <rect x="0" y="0" width="1280" height="72" fill="#FFFFFF"/>
+        <text x="48" y="44" font-family="sans-serif" font-size="22" font-weight="bold" fill="#1A1B21">←  Nova Transferência</text>
+        <rect x="340" y="130" width="600" height="520" rx="28" fill="#FFFFFF" stroke="#C5C6D0"/>
+        <text x="388" y="192" font-family="sans-serif" font-size="24" font-weight="bold" fill="#1A1B21">Confirmar Envio via Pix</text>
+        <rect x="388" y="230" width="504" height="76" rx="14" fill="#F4F3FA"/>
+        <text x="412" y="275" font-family="sans-serif" font-size="18" fill="#1A1B21">Destinatário: Studio Criativo LTDA • R$ 1.200,00</text>
+        <rect x="388" y="530" width="504" height="64" rx="32" fill="#4A5D9E"/>
+        <text x="564" y="569" font-family="sans-serif" font-size="18" font-weight="bold" fill="#FFFFFF">Confirmar Pagamento</text>
+      `, 1280, 800);
+
+      const d3 = makeMockScreenUrl(`
+        <circle cx="640" cy="310" r="68" fill="#A4F5B3"/>
+        <text x="610" y="330" font-family="sans-serif" font-size="56" fill="#00210B">✓</text>
+        <text x="455" y="435" font-family="sans-serif" font-size="30" font-weight="bold" fill="#1A1B21">Transferência Realizada!</text>
+        <text x="475" y="475" font-family="sans-serif" font-size="17" fill="#45464F">O comprovante já está disponível no extrato.</text>
+      `, 1280, 800);
+
+      return {
+        id: 'proj-sample-desktop',
+        name: 'Portal Bancário Desktop',
+        deviceType: 'desktop',
+        createdAt: new Date().toISOString(),
+        tasks: [
+          {
+            id: 'dtask-1',
+            title: 'Tarefa 1: Iniciar e confirmar uma nova transferência',
+            description: 'No painel principal do internet banking, clique no botão "+ Nova Transferência" e confirme o envio do pagamento.',
+            advanceMode: 'hotspot',
+            screens: [
+              { id: 'ds-1', name: 'Dashboard Desktop', imageUrl: d1, isGoal: false, hotspot: { x: 80, y: 1, w: 17, h: 7 } },
+              { id: 'ds-2', name: 'Confirmação Pix', imageUrl: d2, isGoal: false, hotspot: { x: 30, y: 65, w: 40, h: 10 } },
+              { id: 'ds-3', name: 'Comprovante Final', imageUrl: d3, isGoal: true, hotspot: { x: 35, y: 30, w: 30, h: 30 } }
+            ]
+          }
+        ]
+      };
+    }
+
     let appState = {
       theme: 'light',
       activeTab: 'builder',
       projects: [],
       activeProjectId: '',
       activeTaskId: '',
-      sessions: [], // { id, projectId, taskId, taskTitle, timestamp, durationMs, completed, taps: [...] }
+      sessions: [], // { id, projectId, taskId, taskTitle, timestamp, durationMs, completed, easeRating, taps: [...] }
       analyticsProjectId: '',
       analyticsTaskId: '',
       selectedAnalyticsScreenIndex: 0,
@@ -1261,8 +1519,9 @@
     };
 
     // Runtime state for sequential multi-task execution
-    let projectRunState = null; // { project, taskIndex, completedTasksCount, totalDurationMs, totalTapsCount, lastBatchResults: [] }
+    let projectRunState = null; // { project, tasks, taskIndex, completedTasksCount, totalDurationMs, totalTapsCount, lastBatchResults: [] }
     let activeTaskRun = null;   // { task, taskIndex, startTime, currentScreenIndex, taps: [] }
+    let pendingRatingSession = null; // Holds completed task session awaiting 1-5 emoticon rating
     let timerInterval = null;
     let isFullscreenPlayer = false;
 
@@ -1270,11 +1529,11 @@
        URL SHARE PAYLOAD ENCODING / DECODING (REMOTE PARTICIPANT SUPPORT)
        ========================================================================== */
     function encodeSharePayload(project) {
-      // Compact structure containing only tasks + external image URLs (strips heavy data:image if present or warns)
       const compact = {
-        v: 2,
+        v: 3,
         id: project.id,
         n: project.name,
+        d: project.deviceType || 'mobile',
         t: project.tasks.map(task => ({
           id: task.id,
           ti: task.title,
@@ -1290,7 +1549,6 @@
         }))
       };
       const jsonStr = JSON.stringify(compact);
-      // UTF-8 safe Base64 URL encoding
       const bytes = new TextEncoder().encode(jsonStr);
       let binStr = '';
       bytes.forEach(b => { binStr += String.fromCharCode(b); });
@@ -1311,6 +1569,7 @@
         return {
           id: c.id || 'remote-proj-' + Date.now(),
           name: c.n || 'Estudo de Usabilidade',
+          deviceType: c.d === 'desktop' ? 'desktop' : 'mobile',
           createdAt: new Date().toISOString(),
           tasks: c.t.map((tk, idx) => ({
             id: tk.id || `remote-task-${idx + 1}`,
@@ -1351,9 +1610,12 @@
         if (saved) {
           const parsed = JSON.parse(saved);
           if (Array.isArray(parsed.projects) && parsed.projects.length > 0) {
-            appState.projects = parsed.projects;
-            appState.activeProjectId = parsed.activeProjectId || parsed.projects[0].id;
-            appState.activeTaskId = parsed.activeTaskId || parsed.projects[0].tasks[0]?.id || '';
+            appState.projects = parsed.projects.map(p => ({
+              ...p,
+              deviceType: p.deviceType === 'desktop' ? 'desktop' : 'mobile'
+            }));
+            appState.activeProjectId = parsed.activeProjectId || appState.projects[0].id;
+            appState.activeTaskId = parsed.activeTaskId || appState.projects[0].tasks[0]?.id || '';
             appState.sessions = Array.isArray(parsed.sessions) ? parsed.sessions : [];
           }
         }
@@ -1362,20 +1624,21 @@
       }
 
       if (!appState.projects.length) {
-        const sample = buildDefaultSampleProject();
-        appState.projects = [sample];
-        appState.activeProjectId = sample.id;
-        appState.activeTaskId = sample.tasks[0].id;
-        // Add 1 initial sample analytics session
+        const sampleMobile = buildDefaultSampleProject();
+        const sampleDesktop = buildDesktopSampleProject();
+        appState.projects = [sampleMobile, sampleDesktop];
+        appState.activeProjectId = sampleMobile.id;
+        appState.activeTaskId = sampleMobile.tasks[0].id;
         appState.sessions = [
           {
             id: 'sess-init-1',
-            projectId: sample.id,
-            taskId: sample.tasks[0].id,
-            taskTitle: sample.tasks[0].title,
+            projectId: sampleMobile.id,
+            taskId: sampleMobile.tasks[0].id,
+            taskTitle: sampleMobile.tasks[0].title,
             timestamp: new Date(Date.now() - 1800 * 1000).toISOString(),
             durationMs: 4250,
             completed: true,
+            easeRating: 4,
             taps: [
               { screenIndex: 0, screenId: 't1-s1', x: 72.0, y: 46.5, timeSinceStartMs: 1400, hitHotspot: false },
               { screenIndex: 0, screenId: 't1-s1', x: 26.5, y: 50.2, timeSinceStartMs: 2600, hitHotspot: true },
@@ -1539,7 +1802,16 @@
       renderBuilder();
     }
 
+    function setProjectDeviceType(deviceType) {
+      const proj = getActiveProject();
+      proj.deviceType = deviceType === 'desktop' ? 'desktop' : 'mobile';
+      saveState();
+      renderBuilder();
+      showSnackbar(`Formato do projeto alterado para ${proj.deviceType === 'desktop' ? 'Desktop (Widescreen)' : 'Celular (Mobile)'}`);
+    }
+
     function createNewProject() {
+      let selectedDevice = 'mobile';
       document.getElementById('dialog-title').textContent = 'Criar Novo Projeto';
       document.getElementById('dialog-body').innerHTML = `
         <div class="m3-field-group">
@@ -1548,12 +1820,41 @@
           </label>
           <input id="new-project-name" type="text" class="m3-input" placeholder="Ex: Redesign App Bancário" />
         </div>
+
+        <div class="flex flex-col gap-2">
+          <span class="md-label-medium" style="color: var(--md-sys-color-on-surface-variant);">
+            Tipo de Tela do Teste *
+          </span>
+          <div class="m3-segmented-group w-full" role="group" aria-label="Escolher dispositivo do projeto">
+            <button type="button" id="modal-dev-mobile" class="m3-segmented-btn active flex-1">
+              <span class="material-symbols-rounded text-[18px]">smartphone</span>
+              <span>Celular</span>
+            </button>
+            <button type="button" id="modal-dev-desktop" class="m3-segmented-btn flex-1">
+              <span class="material-symbols-rounded text-[18px]">desktop_windows</span>
+              <span>Desktop</span>
+            </button>
+          </div>
+        </div>
       `;
       document.getElementById('dialog-actions').innerHTML = `
         <button type="button" onclick="closeDialog()" class="m3-btn m3-btn-text">Cancelar</button>
         <button type="button" id="confirm-create-proj-btn" class="m3-btn m3-btn-filled">Criar Projeto</button>
       `;
       openDialog();
+
+      const btnMob = document.getElementById('modal-dev-mobile');
+      const btnDesk = document.getElementById('modal-dev-desktop');
+      btnMob.onclick = () => {
+        selectedDevice = 'mobile';
+        btnMob.classList.add('active');
+        btnDesk.classList.remove('active');
+      };
+      btnDesk.onclick = () => {
+        selectedDevice = 'desktop';
+        btnDesk.classList.add('active');
+        btnMob.classList.remove('active');
+      };
 
       const input = document.getElementById('new-project-name');
       input.focus();
@@ -1562,6 +1863,7 @@
         const newProj = {
           id: 'proj-' + Date.now(),
           name,
+          deviceType: selectedDevice,
           createdAt: new Date().toISOString(),
           tasks: [
             {
@@ -1579,7 +1881,7 @@
         saveState();
         closeDialog();
         renderBuilder();
-        showSnackbar(`Projeto "${name}" criado!`);
+        showSnackbar(`Projeto "${name}" (${selectedDevice === 'desktop' ? 'Desktop' : 'Celular'}) criado!`);
       };
     }
 
@@ -1877,12 +2179,17 @@
     function renderBuilder() {
       const proj = getActiveProject();
       const task = getActiveTask();
+      const isDesktop = proj.deviceType === 'desktop';
 
-      // 1. Render Project Selector Dropdown
+      // 1. Render Project Selector Dropdown & Device Type Segmented Button
       const projSelect = document.getElementById('project-selector');
-      projSelect.innerHTML = appState.projects.map(p =>
-        `<option value="${p.id}" ${p.id === proj.id ? 'selected' : ''}>${escapeHtml(p.name)} (${p.tasks.length} tarefa${p.tasks.length > 1 ? 's' : ''})</option>`
-      ).join('');
+      projSelect.innerHTML = appState.projects.map(p => {
+        const devLabel = p.deviceType === 'desktop' ? 'Desktop' : 'Celular';
+        return `<option value="${p.id}" ${p.id === proj.id ? 'selected' : ''}>${escapeHtml(p.name)} • ${devLabel} (${p.tasks.length} tarefa${p.tasks.length > 1 ? 's' : ''})</option>`;
+      }).join('');
+
+      document.getElementById('device-mobile-btn').classList.toggle('active', !isDesktop);
+      document.getElementById('device-desktop-btn').classList.toggle('active', isDesktop);
 
       // 2. Render Horizontal Tasks Sequence Bar
       document.getElementById('project-tasks-count').textContent = proj.tasks.length;
@@ -1951,15 +2258,19 @@
         const card = document.createElement('div');
         card.className = 'm3-card-elevated p-4 flex flex-col sm:flex-row gap-4 items-center transition-all';
         const isDataUri = screen.imageUrl.startsWith('data:');
+        const thumbClasses = isDesktop ? 'w-36 h-24' : 'w-24 h-44';
+        const fallbackPlaceholder = isDesktop
+          ? 'https://placehold.co/1280x800/282A2F/FFB4AB?text=Erro+no+Link'
+          : 'https://placehold.co/360x720/282A2F/FFB4AB?text=Erro+no+Link';
 
         card.innerHTML = `
           <!-- Thumbnail with Hotspot Overlay & Image Load Fallback -->
-          <div class="relative w-24 h-44 rounded-xl overflow-hidden border shrink-0 bg-neutral-900 cursor-pointer group"
+          <div class="relative ${thumbClasses} rounded-xl overflow-hidden border shrink-0 bg-neutral-900 cursor-pointer group"
                style="border-color: var(--md-sys-color-outline-variant);"
                onclick="openHotspotEditor(${idx})"
                title="Clique para desenhar a área clicável (Hotspot)">
             <img src="${screen.imageUrl}" alt="${escapeHtml(screen.name)}"
-                 onerror="this.src='https://placehold.co/360x720/282A2F/FFB4AB?text=Erro+no+Link'"
+                 onerror="this.src='${fallbackPlaceholder}'"
                  class="w-full h-full object-cover" />
             <div class="absolute border-2 border-dashed border-emerald-400 bg-emerald-400/25 rounded"
                  style="left:${screen.hotspot.x}%; top:${screen.hotspot.y}%; width:${screen.hotspot.w}%; height:${screen.hotspot.h}%;"></div>
@@ -2092,23 +2403,32 @@
        HOTSPOT VISUAL EDITOR DIALOG
        ========================================================================== */
     function openHotspotEditor(screenIndex) {
+      const proj = getActiveProject();
       const task = getActiveTask();
       const screen = task.screens[screenIndex];
+      const isDesktop = proj.deviceType === 'desktop';
       let draft = { ...screen.hotspot };
       let isDrawing = false;
       let startX = 0, startY = 0;
 
+      const stageSizeClasses = isDesktop
+        ? 'w-full max-w-[440px] aspect-[16/10]'
+        : 'w-[240px] aspect-[9/19.2]';
+      const fallbackUrl = isDesktop
+        ? 'https://placehold.co/1280x800/282A2F/FFB4AB?text=Erro+no+Link'
+        : 'https://placehold.co/360x720/282A2F/FFB4AB?text=Erro+no+Link';
+
       document.getElementById('dialog-title').textContent = `Área Clicável — ${screen.name}`;
       document.getElementById('dialog-body').innerHTML = `
         <p class="md-body-small" style="color: var(--md-sys-color-on-surface-variant);">
-          Clique e arraste sobre a tela abaixo para definir a região exata onde o participante deve tocar.
+          Clique e arraste sobre a tela abaixo para definir a região exata onde o participante deve tocar/clicar.
         </p>
         <div class="flex justify-center">
           <div id="hotspot-editor-stage"
-               class="relative w-[240px] aspect-[9/18] rounded-2xl overflow-hidden border-2 cursor-crosshair select-none touch-none bg-black"
+               class="relative ${stageSizeClasses} rounded-2xl overflow-hidden border-2 cursor-crosshair select-none touch-none bg-black"
                style="border-color: var(--md-sys-color-primary);">
             <img src="${screen.imageUrl}"
-                 onerror="this.src='https://placehold.co/360x720/282A2F/FFB4AB?text=Erro+no+Link'"
+                 onerror="this.src='${fallbackUrl}'"
                  alt="Editor de hotspot" class="w-full h-full object-cover pointer-events-none" />
             <div id="hotspot-draft-box"
                  class="absolute border-2 border-emerald-400 bg-emerald-400/30 rounded-md pointer-events-none flex items-center justify-center text-[10px] font-bold text-white shadow"
@@ -2183,23 +2503,55 @@
     /* ==========================================================================
        SEQUENTIAL MULTI-TASK PARTICIPANT PLAYER
        ========================================================================== */
+    function applyChassisDeviceLayout(deviceType) {
+      const isDesktop = deviceType === 'desktop';
+      const chassis = document.getElementById('phone-chassis-container');
+      const mobileBar = document.getElementById('chassis-mobile-bar');
+      const mobileHome = document.getElementById('chassis-mobile-home');
+      const desktopBar = document.getElementById('chassis-desktop-bar');
+
+      chassis.classList.toggle('desktop-mode', isDesktop);
+      if (isDesktop) {
+        mobileBar.classList.add('hidden');
+        mobileHome.classList.add('hidden');
+        desktopBar.classList.remove('hidden');
+      } else {
+        mobileBar.classList.remove('hidden');
+        mobileHome.classList.remove('hidden');
+        desktopBar.classList.add('hidden');
+      }
+    }
+
     function resetPlayerToWelcome() {
       clearInterval(timerInterval);
       activeTaskRun = null;
       projectRunState = null;
+      pendingRatingSession = null;
       if (isFullscreenPlayer) toggleFullscreenPlayer(false);
 
       const proj = getActiveProject();
       const validTasks = proj.tasks.filter(t => t.screens && t.screens.length > 0);
+      const isDesktop = proj.deviceType === 'desktop';
+
+      applyChassisDeviceLayout(proj.deviceType);
 
       document.getElementById('player-stage-welcome').classList.remove('hidden');
       document.getElementById('player-stage-intro').classList.add('hidden');
       document.getElementById('player-stage-active').classList.add('hidden');
+      document.getElementById('player-stage-rating').classList.add('hidden');
       document.getElementById('player-stage-complete').classList.add('hidden');
 
       document.getElementById('welcome-project-title').textContent = proj.name;
       document.getElementById('welcome-tasks-badge').textContent = `${validTasks.length} tarefa${validTasks.length !== 1 ? 's' : ''}`;
       document.getElementById('welcome-tasks-count-text').textContent = `${validTasks.length} tarefa${validTasks.length !== 1 ? 's' : ''}`;
+
+      const devBadge = document.getElementById('welcome-device-badge');
+      devBadge.innerHTML = isDesktop
+        ? `<span class="material-symbols-rounded text-[15px]">desktop_windows</span> Desktop`
+        : `<span class="material-symbols-rounded text-[15px]">smartphone</span> Celular`;
+
+      document.getElementById('welcome-description-text').innerHTML =
+        `Você realizará uma sequência de <strong>${validTasks.length} tarefa${validTasks.length !== 1 ? 's' : ''}</strong> interativas em tela de <strong>${isDesktop ? 'computador (desktop)' : 'celular'}</strong>. Leia a instrução de cada missão antes de começar.`;
     }
 
     function beginProjectSequence(useFullscreen = false) {
@@ -2236,6 +2588,7 @@
 
       document.getElementById('player-stage-welcome').classList.add('hidden');
       document.getElementById('player-stage-active').classList.add('hidden');
+      document.getElementById('player-stage-rating').classList.add('hidden');
       document.getElementById('player-stage-complete').classList.add('hidden');
       document.getElementById('player-stage-intro').classList.remove('hidden');
 
@@ -2381,27 +2734,65 @@
         timestamp: activeTaskRun.timestamp,
         durationMs,
         completed,
+        easeRating: null,
         taps: activeTaskRun.taps
       };
-
-      appState.sessions.unshift(sessionRecord);
-      saveState();
 
       if (completed) projectRunState.completedTasksCount++;
       projectRunState.totalDurationMs += durationMs;
       projectRunState.totalTapsCount += activeTaskRun.taps.length;
-      projectRunState.lastBatchResults.push(sessionRecord);
 
       activeTaskRun = null;
+      pendingRatingSession = sessionRecord;
 
-      // Advance to next task in project or finish entire study
-      if (projectRunState.taskIndex + 1 < projectRunState.tasks.length) {
-        projectRunState.taskIndex++;
-        showSnackbar('Tarefa concluída! Preparando próxima missão...');
-        showTaskIntroScreen();
-      } else {
-        finishFullProjectStudy();
+      // Show mandatory Post-Task Ease Rating (1 to 5 emoticons) before moving on
+      showPostTaskRatingScreen(sessionRecord);
+    }
+
+    function showPostTaskRatingScreen(sessionRecord) {
+      if (!projectRunState) return;
+      // Temporarily exit fullscreen if active so rating cards look great on any viewport
+      if (isFullscreenPlayer) toggleFullscreenPlayer(false);
+
+      document.getElementById('player-stage-active').classList.add('hidden');
+      document.getElementById('player-stage-intro').classList.add('hidden');
+      document.getElementById('player-stage-complete').classList.add('hidden');
+      document.getElementById('player-stage-rating').classList.remove('hidden');
+
+      document.querySelectorAll('.ease-rating-btn').forEach(b => b.classList.remove('selected'));
+
+      const tNum = projectRunState.taskIndex + 1;
+      const tTotal = projectRunState.tasks.length;
+      document.getElementById('rating-task-progress').textContent = `Tarefa ${tNum} de ${tTotal}`;
+      document.getElementById('rating-completed-task-name').textContent = sessionRecord.taskTitle;
+    }
+
+    function submitTaskEaseRating(ratingValue, btnEl) {
+      if (!pendingRatingSession || !projectRunState) return;
+
+      if (btnEl) {
+        document.querySelectorAll('.ease-rating-btn').forEach(b => b.classList.remove('selected'));
+        btnEl.classList.add('selected');
       }
+
+      pendingRatingSession.easeRating = Number(ratingValue);
+      appState.sessions.unshift(pendingRatingSession);
+      projectRunState.lastBatchResults.push(pendingRatingSession);
+      saveState();
+
+      const chosen = EASE_SCALE_META[ratingValue];
+      showSnackbar(`Avaliação registrada: ${chosen.emoji} ${ratingValue}/5 (${chosen.label})`);
+      pendingRatingSession = null;
+
+      setTimeout(() => {
+        if (!projectRunState) return;
+        if (projectRunState.taskIndex + 1 < projectRunState.tasks.length) {
+          projectRunState.taskIndex++;
+          showTaskIntroScreen();
+        } else {
+          finishFullProjectStudy();
+        }
+      }, 280);
     }
 
     function finishFullProjectStudy() {
@@ -2524,10 +2915,27 @@
       const misclicks = allTaps.filter(t => !t.hitHotspot).length;
       const misclickRate = allTaps.length ? Math.round((misclicks / allTaps.length) * 100) : 0;
 
+      const ratedSessions = filteredSessions.filter(s => typeof s.easeRating === 'number' && s.easeRating >= 1 && s.easeRating <= 5);
+      const avgEase = ratedSessions.length
+        ? ratedSessions.reduce((acc, s) => acc + s.easeRating, 0) / ratedSessions.length
+        : null;
+      const easeMeta = getEaseMetaForScore(avgEase);
+
       document.getElementById('kpi-sessions').textContent = totalSessions;
       document.getElementById('kpi-success-rate').textContent = `${successRate}%`;
       document.getElementById('kpi-avg-time').textContent = `${(avgTimeMs / 1000).toFixed(1)}s`;
       document.getElementById('kpi-misclick-rate').textContent = `${misclickRate}%`;
+      document.getElementById('kpi-ease-emoji').textContent = easeMeta.emoji;
+      document.getElementById('kpi-ease-score').textContent = avgEase !== null ? `${avgEase.toFixed(1)}/5` : '—';
+      document.getElementById('kpi-ease-label').textContent = avgEase !== null ? easeMeta.label : 'Sem avaliações';
+
+      // Adapt Heatmap Frame aspect ratio to project's deviceType (mobile vs desktop)
+      const heatmapFrameBox = document.getElementById('heatmap-frame-box');
+      if (proj.deviceType === 'desktop') {
+        heatmapFrameBox.className = 'relative w-full max-w-[480px] aspect-[16/10] rounded-2xl overflow-hidden shadow-lg border bg-black transition-all';
+      } else {
+        heatmapFrameBox.className = 'relative w-full max-w-[300px] aspect-[9/19.2] rounded-2xl overflow-hidden shadow-lg border bg-black transition-all';
+      }
 
       if (appState.selectedAnalyticsScreenIndex >= task.screens.length) {
         appState.selectedAnalyticsScreenIndex = 0;
@@ -2548,7 +2956,7 @@
         tabsEl.appendChild(btn);
       });
 
-      drawHeatmapForSelectedScreen(task, filteredSessions);
+      drawHeatmapForSelectedScreen(proj, task, filteredSessions);
       renderSessionsLog(filteredSessions);
     }
 
@@ -2564,7 +2972,7 @@
       renderAnalytics();
     }
 
-    function drawHeatmapForSelectedScreen(task, filteredSessions) {
+    function drawHeatmapForSelectedScreen(proj, task, filteredSessions) {
       const idx = appState.selectedAnalyticsScreenIndex;
       const screen = task.screens[idx];
       const imgEl = document.getElementById('heatmap-bg-img');
@@ -2602,8 +3010,8 @@
         });
       });
 
-      const w = canvas.width = 300;
-      const h = canvas.height = 600;
+      const w = canvas.width = proj.deviceType === 'desktop' ? 480 : 300;
+      const h = canvas.height = proj.deviceType === 'desktop' ? 300 : 600;
       ctx.clearRect(0, 0, w, h);
 
       screenTaps.forEach(tap => {
@@ -2661,6 +3069,15 @@
         item.style.backgroundColor = 'var(--md-sys-color-surface-container-low)';
         item.style.borderColor = 'var(--md-sys-color-outline-variant)';
 
+        const hasRating = typeof sess.easeRating === 'number' && EASE_SCALE_META[sess.easeRating];
+        const ratingBadge = hasRating
+          ? `<span class="px-2.5 py-0.5 rounded-full md-label-small inline-flex items-center gap-1"
+                   style="background-color: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container);">
+               <span>${EASE_SCALE_META[sess.easeRating].emoji}</span>
+               <span>${sess.easeRating}/5 (${EASE_SCALE_META[sess.easeRating].label})</span>
+             </span>`
+          : '';
+
         const tapsBadges = sess.taps.map((t, idx) => `
           <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium"
                 style="background-color: ${t.hitHotspot ? 'var(--md-sys-color-success-container)' : 'var(--md-sys-color-error-container)'};
@@ -2670,16 +3087,19 @@
         `).join('');
 
         item.innerHTML = `
-          <div class="flex items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <span class="md-title-small">Sessão #${filteredSessions.length - i}</span>
               <span class="md-body-small" style="color: var(--md-sys-color-on-surface-variant);">às ${dateStr}</span>
             </div>
-            <span class="px-2.5 py-0.5 rounded-full md-label-small"
-                  style="background-color: ${sess.completed ? 'var(--md-sys-color-success-container)' : 'var(--md-sys-color-error-container)'};
-                         color: ${sess.completed ? 'var(--md-sys-color-on-success-container)' : 'var(--md-sys-color-on-error-container)'};">
-              ${sess.completed ? 'Concluído' : 'Incompleto'} • ${(sess.durationMs / 1000).toFixed(1)}s
-            </span>
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${ratingBadge}
+              <span class="px-2.5 py-0.5 rounded-full md-label-small"
+                    style="background-color: ${sess.completed ? 'var(--md-sys-color-success-container)' : 'var(--md-sys-color-error-container)'};
+                           color: ${sess.completed ? 'var(--md-sys-color-on-success-container)' : 'var(--md-sys-color-on-error-container)'};">
+                ${sess.completed ? 'Concluído' : 'Incompleto'} • ${(sess.durationMs / 1000).toFixed(1)}s
+              </span>
+            </div>
           </div>
           <div class="flex flex-wrap gap-1.5">
             ${tapsBadges || '<span class="md-body-small opacity-70">Sem toques registrados</span>'}
@@ -2749,16 +3169,18 @@
           `touchmaze-${proj.id}.json`
         );
       } else {
-        const rows = [['project_name', 'task_title', 'session_id', 'timestamp', 'completed', 'duration_ms', 'tap_order', 'screen_number', 'x_percent', 'y_percent', 'time_ms', 'hit_target']];
+        const rows = [['project_name', 'device_type', 'task_title', 'session_id', 'timestamp', 'completed', 'duration_ms', 'facilidade_nota_1_a_5', 'tap_order', 'screen_number', 'x_percent', 'y_percent', 'time_ms', 'hit_target']];
         projSessions.forEach(s => {
           s.taps.forEach((t, idx) => {
             rows.push([
               `"${proj.name.replace(/"/g, '""')}"`,
+              proj.deviceType || 'mobile',
               `"${(s.taskTitle || '').replace(/"/g, '""')}"`,
               s.id,
               s.timestamp,
               s.completed,
               s.durationMs,
+              s.easeRating ?? '',
               idx + 1,
               t.screenIndex + 1,
               t.x,
