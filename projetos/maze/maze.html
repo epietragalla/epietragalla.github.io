@@ -690,6 +690,12 @@
           <span class="material-symbols-rounded text-[20px]">table_chart</span>
           <span class="hidden md:inline">Google Sheets</span>
         </button>
+        <!-- Botão de Sincronização Imediata com Google Sheets -->
+        <button onclick="pullSessionsFromGoogleSheets()" class="m3-icon-btn admin-only-control"
+                aria-label="Sincronizar projetos e resultados da planilha"
+                title="Puxar projetos e respostas do Google Sheets agora">
+          <span class="material-symbols-rounded text-[22px]">cloud_sync</span>
+        </button>
 
         <!-- Share Participant Link CTA -->
         <button onclick="openShareParticipantDialog()" class="m3-btn m3-btn-filled admin-only-control">
@@ -1734,35 +1740,78 @@
       }
     }
 
-    async function pullSessionsFromGoogleSheets() {
+    async function pullSessionsFromGoogleSheets(silent = false) {
       const url = (appState.googleSheetsUrl || '').trim();
       if (!url) {
-        openSheetsConfigDialog();
+        if (!silent) openSheetsConfigDialog();
         return;
       }
-      showSnackbar('Buscando respostas do Google Sheets...');
+      if (!silent) showSnackbar('Sincronizando projetos e respostas do Google Sheets...');
       try {
         const sep = url.includes('?') ? '&' : '?';
-        const resp = await fetch(`${url}${sep}action=get_sessions`);
-        const data = await resp.json();
-        if (data && data.ok && Array.isArray(data.sessions)) {
-          let added = 0;
-          data.sessions.forEach(remoteSess => {
-            if (!appState.sessions.some(local => local.id === remoteSess.id)) {
-              appState.sessions.unshift(remoteSess);
-              added++;
+        const resp = await fetch(`${url}${sep}action=get_all`, {
+          method: 'GET',
+          redirect: 'follow'
+        });
+        const text = await resp.text();
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch (_) {
+          if (!silent) showSnackbar('Erro de permissão no Apps Script. Verifique se o acesso está como "Qualquer pessoa".');
+          return;
+        }
+
+        if (data && data.ok) {
+          let addedProjects = 0;
+          let addedSessions = 0;
+
+          // Mescla projetos vindos da planilha
+          if (Array.isArray(data.projects) && data.projects.length > 0) {
+            data.projects.forEach(remoteProj => {
+              const localIdx = appState.projects.findIndex(p => p.id === remoteProj.id);
+              if (localIdx === -1) {
+                appState.projects.unshift(remoteProj);
+                addedProjects++;
+              } else if (!appState.projects[localIdx].tasks || appState.projects[localIdx].tasks.length === 0) {
+                appState.projects[localIdx] = remoteProj;
+              }
+            });
+
+            // Se só havia o projeto de exemplo padrão e vieram projetos reais da planilha, seleciona o primeiro real
+            if (addedProjects > 0 && appState.activeProjectId === 'proj-sample-1') {
+              const firstReal = appState.projects.find(p => p.id !== 'proj-sample-1');
+              if (firstReal) {
+                appState.activeProjectId = firstReal.id;
+                appState.activeTaskId = firstReal.tasks[0]?.id || '';
+                appState.analyticsProjectId = firstReal.id;
+                appState.analyticsTaskId = firstReal.tasks[0]?.id || '';
+              }
             }
-          });
+          }
+
+          // Mescla sessões vindas da planilha
+          if (Array.isArray(data.sessions)) {
+            data.sessions.forEach(remoteSess => {
+              if (!appState.sessions.some(local => local.id === remoteSess.id)) {
+                appState.sessions.unshift(remoteSess);
+                addedSessions++;
+              }
+            });
+          }
+
           saveState();
-          renderAnalytics();
-          showSnackbar(added > 0
-            ? `✓ ${added} nova(s) sessão(ões) sincronizada(s) da planilha!`
-            : 'Planilha sincronizada! Nenhuma sessão nova desde a última busca.');
-        } else {
-          showSnackbar('Erro ao ler dados da planilha. Verifique a implantação.');
+          if (appState.activeTab === 'builder') renderBuilder();
+          if (appState.activeTab === 'analytics') renderAnalytics();
+
+          if (!silent) {
+            showSnackbar(`✓ Sincronizado! +${addedProjects} projeto(s) e +${addedSessions} sessão(ões) carregada(s).`);
+          }
+        } else if (!silent) {
+          showSnackbar('Erro ao ler dados: ' + (data && data.error ? data.error : 'verifique a implantação.'));
         }
       } catch (err) {
-        showSnackbar('Falha de conexão com o Google Sheets.');
+        if (!silent) showSnackbar('Falha de conexão com o Google Sheets: ' + err.message);
       }
     }
 
@@ -4062,12 +4111,15 @@
         .replace(/"/g, '&quot;');
     }
 
-    window.addEventListener('DOMContentLoaded', () => {
+   window.addEventListener('DOMContentLoaded', () => {
       loadState();
       if (appState.isRemoteParticipantMode) {
         switchTab('player');
       } else {
         switchTab('builder');
+        if (appState.googleSheetsUrl) {
+          pullSessionsFromGoogleSheets(true);
+        }
       }
     });
   </script>
