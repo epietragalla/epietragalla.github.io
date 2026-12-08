@@ -102,7 +102,7 @@
       --md-sys-elevation-3: 0 4px 8px 3px rgba(0, 0, 0, 0.35), 0 1px 3px 0 rgba(0, 0, 0, 0.45);
     }
 
-    * {
+ * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
     }
@@ -731,7 +731,7 @@
             Seu Nome ou Identificação (opcional)
           </label>
           <input id="participant-name-input" type="text" class="m3-input !min-h-[46px]"
-                 placeholder="Ex: Maria Silva ou Participante 01" />
+                 placeholder="Ex: Maria Silva (será registrado com ID sequencial U01, U02...)" />
         </div>
 
         <div class="p-4 rounded-2xl flex items-start gap-3" style="background-color: var(--md-sys-color-surface-container);">
@@ -804,8 +804,9 @@
             <button onclick="toggleFullscreenPlayer()" class="m3-icon-btn !w-10 !h-10 !min-w-0 !min-h-0" aria-label="Alternar tela cheia" title="Tela cheia">
               <span id="fullscreen-icon" class="material-symbols-rounded text-[20px]">fullscreen</span>
             </button>
-            <button onclick="abandonSession()" class="m3-icon-btn !w-10 !h-10 !min-w-0 !min-h-0" aria-label="Pular ou encerrar tarefa" title="Pular tarefa">
-              <span class="material-symbols-rounded text-[20px]" style="color: var(--md-sys-color-error);">skip_next</span>
+            <button onclick="abandonSession()" class="m3-btn m3-btn-text !min-h-[38px] !px-3" style="color: var(--md-sys-color-error);" aria-label="Abandonar tarefa" title="Abandonar tarefa">
+              <span class="material-symbols-rounded text-[18px]">close</span>
+              <span class="hidden sm:inline text-xs font-medium">Abandonar tarefa</span>
             </button>
           </div>
         </div>
@@ -1009,9 +1010,8 @@
               <span class="material-symbols-rounded text-[20px]">data_object</span>
               <span>JSON</span>
             </button>
-            <button type="button" onclick="confirmClearSessions()" class="m3-btn m3-btn-text" style="color: var(--md-sys-color-error);">
-              <span class="material-symbols-rounded text-[20px]">delete_sweep</span>
-              <span>Limpar</span>
+            <button type="button" onclick="confirmClearSessions()" class="m3-icon-btn" style="color: var(--md-sys-color-error);" aria-label="Limpar dados" title="Limpar dados">
+              <span class="material-symbols-rounded text-[22px]">delete_sweep</span>
             </button>
           </div>
         </div>
@@ -1042,7 +1042,7 @@
             </div>
             <div class="flex flex-col gap-0.5">
               <span class="md-label-small uppercase tracking-wider opacity-80">Análise Individual do Participante</span>
-              <h3 id="participant-banner-name" class="md-title-medium font-bold">Participante #1</h3>
+              <h3 id="participant-banner-name" class="md-title-medium font-bold">U01</h3>
               <p id="participant-banner-meta" class="md-body-small opacity-90">Resumo das tarefas realizadas nesta sessão</p>
             </div>
           </div>
@@ -1232,6 +1232,36 @@
       return EASE_SCALE_META[rounded];
     }
 
+    function formatSequentialUserId(num) {
+      return 'U' + String(Math.max(1, Number(num) || 1)).padStart(2, '0');
+    }
+
+    function getNextLocalSequentialUserId(projectId) {
+      const existingIds = new Set();
+      appState.sessions
+        .filter(s => s.projectId === projectId)
+        .forEach(s => {
+          if (s.participantCode) existingIds.add(s.participantCode);
+          else if (s.participantId) existingIds.add(s.participantId);
+        });
+      let maxNum = 0;
+      existingIds.forEach(code => {
+        const match = String(code).match(/^U(\d+)$/i);
+        if (match) {
+          const n = parseInt(match[1], 10);
+          if (n > maxNum) maxNum = n;
+        }
+      });
+      const nextNum = Math.max(maxNum, existingIds.size) + 1;
+      return formatSequentialUserId(nextNum);
+    }
+
+  function formatParticipantDisplay(code, rawName) {
+      const cleanName = (rawName || '').trim();
+      if (!cleanName || cleanName === code) return code;
+      if (cleanName.startsWith(code + ' - ') || cleanName.startsWith(code + ' — ')) return cleanName;
+      return `${code} - ${cleanName}`;
+    }
     function makeMockScreenUrl(svgInner, width = 360, height = 720) {
       return 'data:image/svg+xml;utf8,' + encodeURIComponent(`
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">
@@ -1302,7 +1332,7 @@
     let appState = {
       theme: 'light',
       activeTab: 'builder',
-      googleSheetsUrl: '', // URL /exec do Apps Script
+      googleSheetsUrl: '',
       projects: [],
       activeProjectId: '',
       activeTaskId: '',
@@ -1335,23 +1365,51 @@
       }
     }
 
-    async function sendToGoogleSheets(payload) {
+   async function sendToGoogleSheets(payload) {
       const url = (appState.googleSheetsUrl || '').trim();
       if (!url) return { ok: false, reason: 'no_url' };
 
       try {
-        // text/plain evita preflight OPTIONS do CORS no Google Apps Script
         const response = await fetch(url, {
           method: 'POST',
+          redirect: 'follow',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(payload)
         });
-        const data = await response.json();
-        return data;
+        const text = await response.text();
+        try {
+          return JSON.parse(text);
+        } catch (_) {}
       } catch (err) {
-        console.warn('Erro ao enviar para Google Sheets:', err);
-        return { ok: false, error: String(err) };
+        try {
+          await fetch(url, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+          });
+        } catch (e2) {
+          return { ok: false, error: String(e2) };
+        }
       }
+
+      if (payload.action === 'save_participant_study' && Array.isArray(payload.sessions) && payload.sessions.length > 0) {
+        await new Promise(r => setTimeout(r, 1500));
+        try {
+          const sep = url.includes('?') ? '&' : '?';
+          const checkResp = await fetch(`${url}${sep}action=get_sessions`);
+          const checkData = await checkResp.json();
+          if (checkData && checkData.ok && Array.isArray(checkData.sessions)) {
+            const targetId = payload.sessions[0].id;
+            const found = checkData.sessions.find(s => s.id === targetId);
+            if (found) {
+              return { ok: true, participantCode: found.participantCode || found.participantId };
+            }
+          }
+        } catch (_) {}
+      }
+
+      return { ok: false, error: 'Não foi possível confirmar a gravação na planilha.' };
     }
 
     async function syncActiveProjectToSheets(notifyUser = true) {
@@ -1422,8 +1480,8 @@
              style="background-color: var(--md-sys-color-surface-container); color: var(--md-sys-color-on-surface-variant);">
           <strong>O que será gravado automaticamente na planilha:</strong>
           <span>• Aba <b>Projetos_e_Tarefas</b>: Nome, Celular/Desktop, Tarefas, Cenários, Regras, Links e Hotspots.</span>
-          <span>• Aba <b>Sessoes_e_Toques</b>: Sessões remotas e locais, Nota 1-5, Coordenadas X/Y do Mapa de Calor e Histórico.</span>
-          <span>• Aba <b>Resumo_Metricas</b>: Sessões, Taxa de Sucesso, Tempo Médio, Misclick e Facilidade Média.</span>
+          <span>• Aba <b>Sessoes_e_Toques</b>: Participante (U01, U02...), Nome, Nota 1-5, Coordenadas X/Y e Histórico.</span>
+          <span>• Aba <b>Resumo_Metricas</b> e <b>Resumo_por_Participante</b>: Indicadores gerais e por usuário.</span>
         </div>
       `;
       document.getElementById('dialog-actions').innerHTML = `
@@ -1455,7 +1513,7 @@
     function encodeSharePayload(project) {
       const compact = {
         v: 4,
-        gs: appState.googleSheetsUrl || '', // Embute a URL do Apps Script para o participante remoto gravar direto na planilha!
+        gs: appState.googleSheetsUrl || '',
         id: project.id,
         n: project.name,
         d: project.deviceType || 'mobile',
@@ -2180,7 +2238,6 @@
        SHAREABLE REMOTE PARTICIPANT LINK DIALOG
        ========================================================================== */
     function openShareParticipantDialog() {
-      // Sincroniza estrutura do projeto na planilha em segundo plano se estiver conectada
       if (appState.googleSheetsUrl) {
         syncActiveProjectToSheets(false);
       }
@@ -2387,14 +2444,15 @@
 
       const nameInput = document.getElementById('participant-name-input');
       const rawName = nameInput ? nameInput.value.trim() : '';
-      const participantNum = appState.sessions.filter(s => s.projectId === proj.id).length + 1;
-      const participantName = rawName || `Participante #${participantNum}`;
-      const participantId = 'part-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
+      const sessionGroupId = 'run-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
 
       projectRunState = {
         project: proj,
-        participantId,
-        participantName,
+        sessionGroupId,
+        participantCode: '',
+        participantId: sessionGroupId,
+        participantRawName: rawName,
+        participantName: rawName || 'Participante',
         tasks: runnableTasks,
         taskIndex: 0,
         completedTasksCount: 0,
@@ -2549,8 +2607,10 @@
       const durationMs = Math.round(performance.now() - activeTaskRun.startTime);
       const sessionRecord = {
         id: 'sess-' + Date.now() + '-' + projectRunState.taskIndex + '-' + Math.floor(Math.random() * 1000),
-        participantId: projectRunState.participantId || ('part-' + Date.now()),
-        participantName: projectRunState.participantName || 'Participante Anônimo',
+        participantCode: projectRunState.participantCode || '',
+        participantId: projectRunState.sessionGroupId,
+        participantRawName: projectRunState.participantRawName || '',
+        participantName: projectRunState.participantRawName || 'Participante',
         projectId: projectRunState.project.id,
         projectName: projectRunState.project.name,
         deviceType: projectRunState.project.deviceType || 'mobile',
@@ -2568,8 +2628,21 @@
       projectRunState.totalTapsCount += activeTaskRun.taps.length;
 
       activeTaskRun = null;
-      pendingRatingSession = sessionRecord;
 
+      if (!completed) {
+        projectRunState.lastBatchResults.push(sessionRecord);
+        showSnackbar('Tarefa abandonada (registrada como não concluída).');
+
+        if (projectRunState.taskIndex + 1 < projectRunState.tasks.length) {
+          projectRunState.taskIndex++;
+          showTaskIntroScreen();
+        } else {
+          finishFullProjectStudy();
+        }
+        return;
+      }
+
+      pendingRatingSession = sessionRecord;
       showPostTaskRatingScreen(sessionRecord);
     }
 
@@ -2590,7 +2663,7 @@
       document.getElementById('rating-completed-task-name').textContent = sessionRecord.taskTitle;
     }
 
-    async function submitTaskEaseRating(ratingValue, btnEl) {
+    function submitTaskEaseRating(ratingValue, btnEl) {
       if (!pendingRatingSession || !projectRunState) return;
 
       if (btnEl) {
@@ -2604,19 +2677,7 @@
       };
       pendingRatingSession = null;
 
-      appState.sessions.unshift(completedSession);
       projectRunState.lastBatchResults.push(completedSession);
-      saveState();
-
-      // Envia automaticamente para o Google Sheets (se conectado)
-      if (appState.googleSheetsUrl) {
-        sendToGoogleSheets({
-          action: 'save_session',
-          projectName: projectRunState.project.name,
-          deviceType: projectRunState.project.deviceType || 'mobile',
-          session: completedSession
-        });
-      }
 
       const chosen = EASE_SCALE_META[ratingValue];
       showSnackbar(`Avaliação registrada: ${chosen.emoji} ${ratingValue}/5 (${chosen.label})`);
@@ -2632,7 +2693,7 @@
       }, 280);
     }
 
-    function finishFullProjectStudy() {
+    async function finishFullProjectStudy() {
       if (isFullscreenPlayer) toggleFullscreenPlayer(false);
 
       document.getElementById('player-stage-active').classList.add('hidden');
@@ -2647,14 +2708,55 @@
       document.getElementById('complete-taps-val').textContent =
         projectRunState.totalTapsCount;
 
+      let assignedCode = getNextLocalSequentialUserId(projectRunState.project.id);
+      const rawName = projectRunState.participantRawName || '';
+
       const syncPill = document.getElementById('sheets-sync-status-pill');
+      const syncText = document.getElementById('sheets-sync-status-text');
+
       if (appState.googleSheetsUrl) {
         syncPill.classList.remove('hidden');
         syncPill.classList.add('inline-flex');
+        syncText.textContent = 'Salvando respostas na planilha...';
+
+        const res = await sendToGoogleSheets({
+          action: 'save_participant_study',
+          projectId: projectRunState.project.id,
+          projectName: projectRunState.project.name,
+          deviceType: projectRunState.project.deviceType || 'mobile',
+          participantRawName: rawName,
+          fallbackCode: assignedCode,
+          sessions: projectRunState.lastBatchResults
+        });
+
+        if (res && res.ok && res.participantCode) {
+          assignedCode = res.participantCode;
+          syncText.textContent = `Dados salvos na planilha (${assignedCode})!`;
+        } else {
+          syncText.textContent = 'Dados salvos localmente.';
+        }
       } else {
         syncPill.classList.add('hidden');
         syncPill.classList.remove('inline-flex');
       }
+
+      const displayName = formatParticipantDisplay(assignedCode, rawName);
+      projectRunState.participantCode = assignedCode;
+      projectRunState.participantId = assignedCode;
+      projectRunState.participantName = displayName;
+
+      projectRunState.lastBatchResults = projectRunState.lastBatchResults.map(s => ({
+        ...s,
+        participantCode: assignedCode,
+        participantId: assignedCode,
+        participantRawName: rawName,
+        participantName: displayName
+      }));
+
+      [...projectRunState.lastBatchResults].reverse().forEach(s => {
+        appState.sessions.unshift(s);
+      });
+      saveState();
     }
 
     function abandonSession() {
@@ -2698,10 +2800,12 @@
       const payload = {
         projectId: projectRunState.project.id,
         projectName: projectRunState.project.name,
+        participantCode: projectRunState.participantCode,
+        participantName: projectRunState.participantName,
         exportedAt: new Date().toISOString(),
         sessions: projectRunState.lastBatchResults
       };
-      downloadFile(JSON.stringify(payload, null, 2), 'application/json', `sessao-${projectRunState.project.id}.json`);
+      downloadFile(JSON.stringify(payload, null, 2), 'application/json', `sessao-${projectRunState.participantCode}-${projectRunState.project.id}.json`);
       showSnackbar('Arquivo JSON da sessão baixado!');
     }
 
@@ -2728,6 +2832,14 @@
       renderAnalytics();
     }
 
+    function formatResultDateTime(ts) {
+      const d = new Date(ts);
+      if (isNaN(d)) return String(ts || '');
+      const datePart = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+      const timePart = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      return `${datePart} - ${timePart}`;
+    }
+
     function renderAnalytics() {
       const projSelect = document.getElementById('analytics-project-select');
       projSelect.innerHTML = appState.projects.map(p =>
@@ -2747,20 +2859,17 @@
       if (!task) return;
       appState.analyticsTaskId = task.id;
 
-      // Agrupa participantes/sessões únicos neste projeto
       const projectSessions = appState.sessions.filter(s => s.projectId === proj.id);
       const participantsMap = new Map();
       projectSessions.forEach(s => {
-        const pId = s.participantId || s.id;
+        const pId = s.participantCode || s.participantId || s.id;
         if (!participantsMap.has(pId)) {
-          const parsedDate = new Date(s.timestamp);
-          const timeLabel = isNaN(parsedDate)
-            ? s.timestamp
-            : parsedDate.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' ' + parsedDate.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+          const dateTimeStr = formatResultDateTime(s.timestamp);
+          const baseName = formatParticipantDisplay(pId, s.participantRawName || s.participantName || '');
           participantsMap.set(pId, {
             id: pId,
-            name: s.participantName || `Participante (${timeLabel})`,
-            timeLabel,
+            name: baseName,
+            fullLabel: `${baseName}  ${dateTimeStr}`,
             sessions: []
           });
         }
@@ -2768,19 +2877,18 @@
       });
 
       const partSelect = document.getElementById('analytics-participant-select');
-      const participantsList = Array.from(participantsMap.values());
+      const participantsList = Array.from(participantsMap.values()).sort((a, b) => a.id.localeCompare(b.id));
       if (appState.analyticsParticipantId !== 'ALL' && !participantsMap.has(appState.analyticsParticipantId)) {
         appState.analyticsParticipantId = 'ALL';
       }
 
       partSelect.innerHTML = [
-        `<option value="ALL" ${appState.analyticsParticipantId === 'ALL' ? 'selected' : ''}>📊 Resumo Geral — Todos (${participantsList.length} participante${participantsList.length !== 1 ? 's' : ''})</option>`,
-        ...participantsList.map((p, idx) =>
-          `<option value="${escapeHtml(p.id)}" ${appState.analyticsParticipantId === p.id ? 'selected' : ''}>👤 ${escapeHtml(p.name)} • ${p.timeLabel} (${p.sessions.length} tarefa${p.sessions.length !== 1 ? 's' : ''})</option>`
+        `<option value="ALL" ${appState.analyticsParticipantId === 'ALL' ? 'selected' : ''}>Resumo Geral — Todos (${participantsList.length})</option>`,
+        ...participantsList.map(p =>
+          `<option value="${escapeHtml(p.id)}" ${appState.analyticsParticipantId === p.id ? 'selected' : ''}>${escapeHtml(p.fullLabel)}</option>`
         )
       ].join('');
 
-      // Banner de análise individual quando um participante específico está selecionado
       const detailBanner = document.getElementById('participant-detail-banner');
       if (appState.analyticsParticipantId !== 'ALL' && participantsMap.has(appState.analyticsParticipantId)) {
         const selectedPart = participantsMap.get(appState.analyticsParticipantId);
@@ -2792,19 +2900,18 @@
           : 'N/A';
 
         detailBanner.classList.remove('hidden');
-        document.getElementById('participant-banner-name').textContent = selectedPart.name;
+        document.getElementById('participant-banner-name').textContent = selectedPart.fullLabel;
         document.getElementById('participant-banner-meta').textContent =
           `Concluiu ${partCompleted}/${selectedPart.sessions.length} tarefa(s) • Tempo total no estudo: ${partTotalSec}s • Facilidade média: ${partAvgEase}`;
       } else {
         detailBanner.classList.add('hidden');
       }
 
-      // Filtra sessões da tarefa (e do participante, caso não esteja em 'ALL')
       const filteredSessions = appState.sessions.filter(s => {
         const matchProjAndTask = s.projectId === proj.id && s.taskId === task.id;
         if (!matchProjAndTask) return false;
         if (appState.analyticsParticipantId === 'ALL') return true;
-        return (s.participantId || s.id) === appState.analyticsParticipantId;
+        return (s.participantCode || s.participantId || s.id) === appState.analyticsParticipantId;
       });
 
       const totalSessions = filteredSessions.length;
@@ -2964,15 +3071,15 @@
       }
 
       filteredSessions.forEach((sess, i) => {
-        const parsedDate = new Date(sess.timestamp);
-        const dateStr = isNaN(parsedDate) ? sess.timestamp : parsedDate.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        const dateStr = formatResultDateTime(sess.timestamp);
         const item = document.createElement('div');
         item.className = 'p-4 rounded-2xl border flex flex-col gap-3';
         item.style.backgroundColor = 'var(--md-sys-color-surface-container-low)';
         item.style.borderColor = 'var(--md-sys-color-outline-variant)';
 
-        const pId = sess.participantId || sess.id;
-        const pLabel = sess.participantName || `Sessão #${filteredSessions.length - i}`;
+        const pId = sess.participantCode || sess.participantId || sess.id;
+        const baseName = formatParticipantDisplay(pId, sess.participantRawName || sess.participantName || `Sessão #${filteredSessions.length - i}`);
+        const fullHeaderLabel = `${baseName}  ${dateStr}`;
 
         const hasRating = typeof sess.easeRating === 'number' && EASE_SCALE_META[sess.easeRating];
         const ratingBadge = hasRating
@@ -2993,15 +3100,12 @@
 
         item.innerHTML = `
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <button type="button" onclick="selectAnalyticsParticipant('${escapeHtml(pId)}')"
-                      class="md-title-small underline decoration-dotted hover:opacity-80 bg-transparent border-none p-0 cursor-pointer text-left"
-                      style="color: var(--md-sys-color-primary);"
-                      title="Filtrar resultados apenas deste participante">
-                ${escapeHtml(pLabel)}
-              </button>
-              <span class="md-body-small" style="color: var(--md-sys-color-on-surface-variant);">• ${dateStr}</span>
-            </div>
+            <button type="button" onclick="selectAnalyticsParticipant('${escapeHtml(pId)}')"
+                    class="md-title-small underline decoration-dotted hover:opacity-80 bg-transparent border-none p-0 cursor-pointer text-left"
+                    style="color: var(--md-sys-color-primary);"
+                    title="Filtrar resultados apenas deste participante">
+              ${escapeHtml(fullHeaderLabel)}
+            </button>
             <div class="flex flex-wrap items-center gap-1.5">
               ${ratingBadge}
               <span class="px-2.5 py-0.5 rounded-full md-label-small"
@@ -3076,12 +3180,13 @@
       } else {
         const rows = [['project_name', 'device_type', 'participant_id', 'participant_name', 'task_title', 'session_id', 'timestamp', 'completed', 'duration_ms', 'facilidade_nota_1_a_5', 'tap_order', 'screen_number', 'x_percent', 'y_percent', 'time_ms', 'hit_target']];
         projSessions.forEach(s => {
+          const pCode = s.participantCode || s.participantId || s.id;
           s.taps.forEach((t, idx) => {
             rows.push([
               `"${proj.name.replace(/"/g, '""')}"`,
               proj.deviceType || 'mobile',
-              `"${(s.participantId || s.id).replace(/"/g, '""')}"`,
-              `"${(s.participantName || 'Participante Anônimo').replace(/"/g, '""')}"`,
+              `"${String(pCode).replace(/"/g, '""')}"`,
+              `"${(s.participantRawName || s.participantName || pCode).replace(/"/g, '""')}"`,
               `"${(s.taskTitle || '').replace(/"/g, '""')}"`,
               s.id,
               s.timestamp,
