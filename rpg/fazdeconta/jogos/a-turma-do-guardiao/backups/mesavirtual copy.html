@@ -1,0 +1,3068 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Faz de Conta: O Grande Desafio de Vila Velha — Mesa Virtual</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=MedievalSharp&family=VT323&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --primary-yellow: #f8b42c;
+      --gold-hover: #ffd166;
+      --dark-wood: #2a160d;
+      --dark-wood-alt: #1f1811;
+      --bg-light: #fcf8f2;
+      --bg-papiro: #f4e8c1;
+      --border-papiro: #7a5230;
+      --border-papiro-dark: #4a3018;
+      --accent-purple: #703893;
+      --accent-green: #2e8b57;
+      --accent-blue: #00a8e8;
+      --text-dark: #2d2a26;
+      --text-light: #ffffff;
+      --danger-red: #d94343;
+      --radius: 16px;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Fredoka', sans-serif;
+      background-color: var(--dark-wood-alt);
+      background-image:
+        radial-gradient(circle at 50% 42%, #4a2a19 0%, #2a160d 62%, #180d08 100%);
+      color: var(--text-dark);
+      min-height: 100vh;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    h1, h2, h3, h4 {
+      font-family: 'MedievalSharp', cursive, serif;
+      letter-spacing: 0.5px;
+    }
+
+    button {
+      font-family: 'Fredoka', sans-serif;
+      cursor: pointer;
+    }
+
+    /* ==========================================
+       HEADER SUPERIOR
+       ========================================== */
+    .top-bar {
+      background: var(--dark-wood);
+      border-bottom: 3px solid var(--primary-yellow);
+      color: var(--text-light);
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.45);
+      z-index: 50;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      font-size: 1.7rem;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
+    }
+
+    .brand h1 {
+      font-size: clamp(1.15rem, 2.5vw, 1.55rem);
+      color: var(--primary-yellow);
+      text-shadow: 2px 2px 0 #000;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-pill {
+      border: 2px solid var(--primary-yellow);
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.15s, background-color 0.2s;
+    }
+
+    .btn-pill:hover {
+      background: var(--primary-yellow);
+      color: var(--dark-wood);
+      transform: translateY(-2px);
+    }
+
+    .btn-pill.danger {
+      border-color: #ff8585;
+      color: #ffcccc;
+    }
+    .btn-pill.danger:hover {
+      background: var(--danger-red);
+      color: #fff;
+      border-color: var(--danger-red);
+    }
+
+    /* ==========================================
+       LOBBY DE CONFIGURAÇÃO
+       ========================================== */
+    .lobby-screen {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+
+    .lobby-card {
+      background: var(--bg-papiro);
+      border: 4px solid var(--border-papiro);
+      border-radius: 24px;
+      max-width: 960px;
+      width: 100%;
+      padding: clamp(20px, 4vw, 34px);
+      box-shadow: 0 20px 50px rgba(0,0,0,0.65), inset 0 0 0 3px var(--primary-yellow);
+      position: relative;
+    }
+
+    .lobby-header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .lobby-badge {
+      display: inline-block;
+      background: var(--accent-purple);
+      color: #fff;
+      padding: 5px 16px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 10px;
+      box-shadow: 0 3px 0 rgba(0,0,0,0.25);
+    }
+
+    .lobby-header h2 {
+      font-size: clamp(1.7rem, 3.8vw, 2.5rem);
+      color: var(--dark-wood);
+      margin-bottom: 8px;
+    }
+
+    .lobby-header p {
+      font-family: 'VT323', monospace;
+      font-size: 1.35rem;
+      color: #4a3018;
+    }
+
+    .setup-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    .setup-box {
+      background: var(--bg-light);
+      border: 3px solid #dcc496;
+      border-radius: 18px;
+      padding: 18px;
+    }
+
+    .setup-box h3 {
+      font-size: 1.25rem;
+      color: var(--dark-wood);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .option-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .choice-btn {
+      flex: 1 1 auto;
+      min-width: 72px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 2px solid #cbb082;
+      background: #fff;
+      color: var(--dark-wood);
+      font-weight: 600;
+      font-size: 0.92rem;
+      transition: all 0.15s;
+      text-align: center;
+    }
+
+    .choice-btn:hover {
+      border-color: var(--primary-yellow);
+      background: #fff9eb;
+    }
+
+    .choice-btn.active {
+      background: var(--dark-wood);
+      color: var(--primary-yellow);
+      border-color: var(--primary-yellow);
+      box-shadow: 0 4px 0 rgba(0,0,0,0.2);
+    }
+
+    .role-dist-info {
+      margin-top: 12px;
+      padding: 10px 12px;
+      background: #f5ebd6;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      color: #4a3018;
+      border-left: 4px solid var(--accent-green);
+    }
+
+    .hero-selector-box {
+      grid-column: 1 / -1;
+    }
+
+    .heroes-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 10px;
+      max-height: 290px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .hero-option {
+      background: #fff;
+      border: 2px solid #d5bc8e;
+      border-radius: 14px;
+      padding: 10px 12px;
+      text-align: left;
+      transition: all 0.15s;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .hero-option:hover {
+      border-color: var(--primary-yellow);
+      transform: translateY(-2px);
+    }
+
+    .hero-option.active {
+      background: #fff8e1;
+      border-color: var(--accent-purple);
+      box-shadow: 0 0 0 2px var(--accent-purple);
+    }
+
+    .hero-opt-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      color: var(--dark-wood);
+      font-size: 0.95rem;
+    }
+
+    .hero-opt-desc {
+      font-size: 0.78rem;
+      color: #555;
+      line-height: 1.3;
+    }
+
+    .lobby-footer {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .btn-start {
+      background: var(--accent-green);
+      color: #fff;
+      border: none;
+      padding: 15px 36px;
+      border-radius: 50px;
+      font-size: 1.2rem;
+      font-weight: 700;
+      box-shadow: 0 6px 0 #1d5b38;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      transition: transform 0.15s, background-color 0.2s;
+    }
+
+    .btn-start:hover {
+      background: #359c62;
+      transform: translateY(-2px);
+    }
+
+    .btn-rules-lobby {
+      background: var(--accent-purple);
+      color: #fff;
+      border: none;
+      padding: 15px 28px;
+      border-radius: 50px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      box-shadow: 0 6px 0 #4a2263;
+      transition: transform 0.15s;
+    }
+
+    .btn-rules-lobby:hover {
+      transform: translateY(-2px);
+    }
+
+    /* ==========================================
+       MESA VIRTUAL DE JOGO
+       ========================================== */
+    .game-screen {
+      display: none;
+      flex: 1;
+      grid-template-columns: 1fr 310px;
+      gap: 14px;
+      padding: 14px;
+      max-width: 1560px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .game-screen.active {
+      display: grid;
+    }
+
+    .table-main {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    /* Fileira de Oponentes (Bots) */
+    .opponents-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+    }
+
+    .bot-seat {
+      background: var(--bg-papiro);
+      border: 3px solid var(--border-papiro);
+      border-radius: 16px;
+      padding: 10px 12px;
+      position: relative;
+      transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.35);
+    }
+
+    .bot-seat.current-turn {
+      border-color: var(--primary-yellow);
+      box-shadow: 0 0 0 3px var(--primary-yellow), 0 10px 22px rgba(248, 180, 44, 0.45);
+      transform: translateY(-3px);
+    }
+
+    .bot-seat.fainted {
+      opacity: 0.58;
+      filter: grayscale(0.75);
+      background: #d8ccb8;
+    }
+
+    .bot-seat.valid-target {
+      cursor: pointer;
+      border-color: var(--danger-red);
+      box-shadow: 0 0 0 3px var(--danger-red), 0 0 20px rgba(217, 67, 67, 0.75);
+      animation: pulseTarget 1.1s infinite alternate;
+    }
+
+    @keyframes pulseTarget {
+      from { transform: scale(1); }
+      to { transform: scale(1.03); }
+    }
+
+    .bot-seat.hit-anim {
+      animation: shakeHit 0.45s ease;
+    }
+    .bot-seat.heal-anim {
+      animation: glowHeal 0.55s ease;
+    }
+
+    @keyframes shakeHit {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-7px); }
+      50% { transform: translateX(7px); }
+      75% { transform: translateX(-4px); }
+    }
+
+    @keyframes glowHeal {
+      0% { box-shadow: 0 0 0 0 rgba(46, 139, 87, 0.8); }
+      50% { box-shadow: 0 0 0 10px rgba(46, 139, 87, 0.35); }
+      100% { box-shadow: 0 6px 14px rgba(0,0,0,0.35); }
+    }
+
+    .seat-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .distance-badge {
+      background: var(--dark-wood);
+      color: var(--primary-yellow);
+      font-family: 'VT323', monospace;
+      font-size: 1.05rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1.5px solid var(--primary-yellow);
+      white-space: nowrap;
+    }
+
+    .role-chip {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    .role-guardiao { background: var(--primary-yellow); color: var(--dark-wood); }
+    .role-ajudante { background: var(--accent-green); color: #fff; }
+    .role-bagunceiro { background: var(--danger-red); color: #fff; }
+    .role-espiao { background: var(--accent-purple); color: #fff; }
+    .role-oculto { background: #6e5d4f; color: #f4e8c1; }
+
+    .seat-identity {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .avatar-circle {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: #fff;
+      border: 2px solid var(--border-papiro);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .avatar-circle svg {
+      width: 34px;
+      height: 34px;
+    }
+
+    .seat-names {
+      min-width: 0;
+    }
+
+    .seat-player-name {
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: var(--dark-wood);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .seat-hero-name {
+      font-size: 0.76rem;
+      color: var(--accent-purple);
+      font-weight: 600;
+      cursor: help;
+    }
+
+    .seat-stats {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      background: rgba(255,255,255,0.65);
+      padding: 4px 8px;
+      border-radius: 8px;
+    }
+
+    .hearts-display {
+      letter-spacing: 1px;
+      font-size: 0.9rem;
+    }
+
+    .hand-count {
+      font-weight: 700;
+      color: var(--dark-wood);
+      font-size: 0.82rem;
+    }
+
+    .table-equipment {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      min-height: 22px;
+    }
+
+    .equip-tag {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: #d9f2fc;
+      border: 1.5px solid var(--accent-blue);
+      color: #064663;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .equip-tag.base-weapon {
+      background: #efe4ce;
+      border-color: #a88b5e;
+      color: #4a3018;
+    }
+
+    .equip-tag.hazard {
+      background: #ffe0e0;
+      border-color: var(--danger-red);
+      color: #7d1919;
+    }
+
+    .equip-tag.selectable-equip {
+      cursor: pointer;
+      animation: pulseTarget 0.9s infinite alternate;
+      border-width: 2px;
+    }
+
+    /* ==========================================
+       CENTRO DA MESA (BARALHO, DESCARTE, AVISOS)
+       ========================================== */
+    .table-center {
+      background: rgba(255, 248, 232, 0.1);
+      border: 3px dashed rgba(248, 180, 44, 0.45);
+      border-radius: 22px;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      flex-wrap: wrap;
+      gap: 16px;
+      min-height: 168px;
+    }
+
+    .deck-piles {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .pile-box {
+      width: 102px;
+      height: 142px;
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 8px;
+      position: relative;
+      box-shadow: 0 8px 18px rgba(0,0,0,0.45);
+    }
+
+    .draw-pile {
+      background: linear-gradient(135deg, #4b2466 0%, #2a160d 100%);
+      border: 3px solid var(--primary-yellow);
+      color: var(--primary-yellow);
+    }
+
+    .draw-pile-count {
+      font-family: 'VT323', monospace;
+      font-size: 1.8rem;
+      line-height: 1;
+      margin-top: 4px;
+    }
+
+    .discard-pile {
+      background: var(--bg-papiro);
+      border: 3px solid var(--border-papiro);
+      color: var(--dark-wood);
+    }
+
+    .discard-pile.empty {
+      background: rgba(255,255,255,0.08);
+      border: 2px dashed rgba(255,255,255,0.3);
+      color: #d7c7b2;
+    }
+
+    .center-status-box {
+      flex: 1;
+      min-width: 240px;
+      max-width: 520px;
+      background: var(--dark-wood);
+      border: 2px solid var(--primary-yellow);
+      border-radius: 16px;
+      padding: 14px 18px;
+      color: #fff;
+      text-align: center;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+    }
+
+    .turn-indicator {
+      font-family: 'MedievalSharp', serif;
+      font-size: 1.25rem;
+      color: var(--primary-yellow);
+      margin-bottom: 6px;
+    }
+
+    .action-prompt {
+      font-size: 0.96rem;
+      color: #f4e8c1;
+      line-height: 1.4;
+    }
+
+    .center-btns {
+      margin-top: 10px;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* ==========================================
+       ÁREA DO JOGADOR HUMANO (PARTE INFERIOR)
+       ========================================== */
+    .human-zone {
+      background: var(--bg-papiro);
+      border: 4px solid var(--border-papiro);
+      border-radius: 20px;
+      padding: 12px 16px;
+      box-shadow: 0 -4px 20px rgba(0,0,0,0.4), inset 0 0 0 2px var(--primary-yellow);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .human-zone.current-turn {
+      border-color: var(--primary-yellow);
+      box-shadow: 0 0 0 3px var(--primary-yellow), 0 8px 25px rgba(248, 180, 44, 0.35);
+    }
+
+    .human-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-bottom: 8px;
+      border-bottom: 2px dashed #cbb082;
+    }
+
+    .human-profile {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .human-hero-info h3 {
+      font-size: 1.15rem;
+      color: var(--dark-wood);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .human-power-text {
+      font-size: 0.82rem;
+      color: #4a3018;
+      max-width: 560px;
+    }
+
+    .human-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-action {
+      border: none;
+      padding: 9px 16px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.15s, opacity 0.15s;
+    }
+
+    .btn-action:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+
+    .btn-action:not(:disabled):hover {
+      transform: translateY(-2px);
+    }
+
+    .btn-end-turn {
+      background: var(--accent-purple);
+      color: #fff;
+      box-shadow: 0 4px 0 #471f60;
+    }
+
+    .btn-skill {
+      background: var(--primary-yellow);
+      color: var(--dark-wood);
+      box-shadow: 0 4px 0 #b87e14;
+    }
+
+    .btn-cancel-target {
+      background: var(--danger-red);
+      color: #fff;
+      box-shadow: 0 4px 0 #912424;
+    }
+
+    /* Cartas na Mão do Jogador */
+    .hand-cards-row {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding: 8px 4px 10px;
+      min-height: 196px;
+      align-items: stretch;
+    }
+
+    .play-card {
+      flex: 0 0 142px;
+      background: var(--bg-light);
+      border-radius: 14px;
+      border: 3px solid var(--border-papiro);
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      transition: transform 0.18s, box-shadow 0.18s, border-color 0.18s;
+      user-select: none;
+      box-shadow: 0 5px 12px rgba(0,0,0,0.16);
+    }
+
+    .play-card.blue-card {
+      border-color: var(--accent-blue);
+      background: linear-gradient(180deg, #eef9ff 0%, #ffffff 100%);
+    }
+
+    .play-card.brown-card {
+      border-color: var(--border-papiro);
+      background: linear-gradient(180deg, #fffaf0 0%, #ffffff 100%);
+    }
+
+    .play-card.playable {
+      cursor: pointer;
+    }
+
+    .play-card.playable:hover {
+      transform: translateY(-10px);
+      box-shadow: 0 12px 20px rgba(0,0,0,0.28);
+      border-color: var(--accent-green);
+    }
+
+    .play-card.selected {
+      transform: translateY(-12px);
+      border-color: var(--danger-red);
+      box-shadow: 0 0 0 3px var(--danger-red), 0 14px 24px rgba(217,67,67,0.35);
+    }
+
+    .play-card.discard-mode {
+      cursor: pointer;
+      border-color: #e67e22;
+    }
+
+    .play-card.discard-mode:hover {
+      transform: translateY(-8px);
+      background: #fff0e6;
+    }
+
+    .card-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    .card-type-pill {
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-size: 0.65rem;
+      text-transform: uppercase;
+    }
+
+    .brown-card .card-type-pill { background: #ead4b0; color: #4a3018; }
+    .blue-card .card-type-pill { background: #cceeff; color: #005b82; }
+
+    .card-suit {
+      font-family: 'VT323', monospace;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+    .suit-red { color: #d93838; }
+    .suit-black { color: #222; }
+
+    .card-svg-box {
+      width: 54px;
+      height: 54px;
+      margin: 4px auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card-svg-box svg {
+      width: 50px;
+      height: 50px;
+    }
+
+    .card-title {
+      font-family: 'MedievalSharp', serif;
+      font-size: 0.9rem;
+      font-weight: 700;
+      text-align: center;
+      color: var(--dark-wood);
+      line-height: 1.15;
+    }
+
+    .card-desc {
+      font-size: 0.7rem;
+      color: #4f4a44;
+      text-align: center;
+      line-height: 1.25;
+      margin-top: 3px;
+    }
+
+    /* ==========================================
+       DIÁRIO DE AVENTURA (SIDEBAR DIREITA)
+       ========================================== */
+    .log-panel {
+      background: var(--bg-papiro);
+      border: 4px solid var(--border-papiro);
+      border-radius: 20px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100vh - 96px);
+      box-shadow: 0 8px 22px rgba(0,0,0,0.4);
+    }
+
+    .log-panel h3 {
+      font-size: 1.2rem;
+      color: var(--dark-wood);
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+      border-bottom: 2px solid #cbb082;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .log-feed {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding-right: 4px;
+      font-size: 0.83rem;
+    }
+
+    .log-entry {
+      background: rgba(255,255,255,0.8);
+      padding: 7px 10px;
+      border-radius: 10px;
+      border-left: 4px solid var(--border-papiro);
+      line-height: 1.35;
+      animation: fadeSlide 0.25s ease-out;
+    }
+
+    .log-entry.attack { border-left-color: var(--danger-red); background: #fff4f4; }
+    .log-entry.heal { border-left-color: var(--accent-green); background: #f1fbf5; }
+    .log-entry.special { border-left-color: var(--accent-purple); background: #f8f2fc; }
+    .log-entry.turn { border-left-color: var(--primary-yellow); background: #fffbe8; font-weight: 600; }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ==========================================
+       MODAIS INTERATIVOS
+       ========================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(18, 10, 6, 0.82);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 200;
+    }
+
+    .modal-backdrop.active {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--bg-papiro);
+      border: 4px solid var(--primary-yellow);
+      border-radius: 22px;
+      max-width: 640px;
+      width: 100%;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.75);
+      animation: popModal 0.22s ease-out;
+    }
+
+    @keyframes popModal {
+      from { opacity: 0; transform: scale(0.92); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .modal-box h3 {
+      font-size: 1.55rem;
+      color: var(--dark-wood);
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    .modal-text {
+      font-size: 0.98rem;
+      color: #3b2818;
+      text-align: center;
+      line-height: 1.5;
+      margin-bottom: 18px;
+    }
+
+    .modal-cards-grid {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .rules-list {
+      text-align: left;
+      font-size: 0.9rem;
+      line-height: 1.55;
+      color: #2d2a26;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .rules-list div {
+      background: #fff;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border-left: 4px solid var(--accent-purple);
+    }
+
+    .winner-banner {
+      text-align: center;
+      padding: 14px;
+      background: var(--dark-wood);
+      color: var(--primary-yellow);
+      border-radius: 16px;
+      margin-bottom: 16px;
+    }
+
+    .reveal-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 18px;
+      background: #fff;
+      border-radius: 12px;
+      overflow: hidden;
+      font-size: 0.88rem;
+    }
+
+    .reveal-table th, .reveal-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid #eadbc2;
+      text-align: left;
+    }
+
+    .reveal-table th {
+      background: var(--dark-wood);
+      color: var(--primary-yellow);
+    }
+
+    /* ==========================================
+       RESPONSIVIDADE
+       ========================================== */
+    @media (max-width: 980px) {
+      .game-screen.active {
+        grid-template-columns: 1fr;
+      }
+      .log-panel {
+        max-height: 210px;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .setup-grid {
+        grid-template-columns: 1fr;
+      }
+      .play-card {
+        flex: 0 0 128px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- BARRA SUPERIOR -->
+  <header class="top-bar">
+    <div class="brand">
+      <span class="brand-icon">🏰</span>
+      <h1>Faz de Conta: O Grande Desafio de Vila Velha</h1>
+    </div>
+    <div class="top-actions">
+      <button class="btn-pill" id="btnOpenRules">📜 Como Jogar (Regras)</button>
+      <button class="btn-pill danger" id="btnBackLobby" style="display:none;">🔄 Nova Partida</button>
+    </div>
+  </header>
+
+  <!-- TELA INICIAL (LOBBY DE CONFIGURAÇÃO) -->
+  <main class="lobby-screen" id="lobbyScreen">
+    <div class="lobby-card">
+      <div class="lobby-header">
+        <span class="lobby-badge">✨ Adaptação Oficial • Terra da Chuva Miúda • Sem Morte</span>
+        <h2>Prepare Sua Aventura em Vila Velha!</h2>
+        <p>Uma nuvem travessa do Reino dos Gigantes agitou a vila. Descubra quem é quem e vença o desafio!</p>
+      </div>
+
+      <div class="setup-grid">
+        <!-- Quantidade de Jogadores -->
+        <div class="setup-box">
+          <h3>👥 Número de Jogadores</h3>
+          <div class="option-pills" id="playerCountPills">
+            <button type="button" class="choice-btn" data-count="4">4 Jogadores</button>
+            <button type="button" class="choice-btn active" data-count="5">5 Jogadores</button>
+            <button type="button" class="choice-btn" data-count="6">6 Jogadores</button>
+            <button type="button" class="choice-btn" data-count="7">7 Jogadores</button>
+          </div>
+          <div class="role-dist-info" id="roleDistInfo">
+            <strong>Distribuição (5 jogadores):</strong> 1 Guardião da Vila (revelado), 1 Ajudante, 2 Bagunceiros da Nuvem e 1 Espião Solitário.
+          </div>
+        </div>
+
+        <!-- Papel Secreto -->
+        <div class="setup-box">
+          <h3>🎭 Seu Papel na Brincadeira</h3>
+          <div class="option-pills" id="roleChoicePills">
+            <button type="button" class="choice-btn active" data-role="random">🎲 Aleatório</button>
+            <button type="button" class="choice-btn" data-role="guardiao">👑 Guardião</button>
+            <button type="button" class="choice-btn" data-role="ajudante">🛡️ Ajudante</button>
+            <button type="button" class="choice-btn" data-role="bagunceiro">⚡ Bagunceiro</button>
+            <button type="button" class="choice-btn" data-role="espiao">🕵️ Espião</button>
+          </div>
+          <div class="role-dist-info" id="roleGoalHint">
+            <strong>Objetivo:</strong> Sorteado secretamente no início da partida!
+          </div>
+        </div>
+
+        <!-- Escolha de Herói -->
+        <div class="setup-box hero-selector-box">
+          <h3>🦸 Escolha Seu Herói de Vila Velha (16 Classes)</h3>
+          <div class="heroes-grid" id="heroesGrid"></div>
+        </div>
+      </div>
+
+      <div class="lobby-footer">
+        <button type="button" class="btn-start" id="btnStartGame">⚔️ Começar Aventura!</button>
+        <button type="button" class="btn-rules-lobby" id="btnRulesLobby">📖 Ler Regras Completas</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- MESA VIRTUAL DE JOGO -->
+  <section class="game-screen" id="gameScreen">
+    <div class="table-main">
+      <!-- Oponentes (Bots) -->
+      <div class="opponents-row" id="opponentsRow"></div>
+
+      <!-- Centro da Mesa -->
+      <div class="table-center">
+        <div class="deck-piles">
+          <div class="pile-box draw-pile">
+            <span style="font-size:1.7rem;">🃏</span>
+            <span style="font-size:0.75rem;font-weight:700;">MONTE</span>
+            <span class="draw-pile-count" id="drawCount">80</span>
+          </div>
+          <div class="pile-box discard-pile empty" id="discardPileBox">
+            <span style="font-size:0.78rem;">Descarte Vazio</span>
+          </div>
+        </div>
+
+        <div class="center-status-box">
+          <div class="turn-indicator" id="turnIndicator">Preparando a mesa...</div>
+          <div class="action-prompt" id="actionPrompt">Aguarde o início da rodada.</div>
+          <div class="center-btns" id="centerBtns"></div>
+        </div>
+      </div>
+
+      <!-- Zona do Jogador Humano -->
+      <div class="human-zone" id="humanZone">
+        <div class="human-header">
+          <div class="human-profile">
+            <div class="avatar-circle" id="humanAvatar"></div>
+            <div class="human-hero-info">
+              <h3>
+                <span id="humanName">Você</span>
+                <span class="role-chip" id="humanRoleBadge">PAPEL</span>
+                <span class="hearts-display" id="humanHearts">❤️❤️❤️❤️</span>
+              </h3>
+              <div class="human-power-text" id="humanPowerText">Poder especial do herói.</div>
+              <div class="table-equipment" id="humanEquipment" style="margin-top:4px;"></div>
+            </div>
+          </div>
+
+          <div class="human-controls">
+            <button type="button" class="btn-action btn-skill" id="btnUseSkill" style="display:none;">✨ Usar Poder</button>
+            <button type="button" class="btn-action btn-cancel-target" id="btnCancelTarget" style="display:none;">✖ Cancelar Alvo</button>
+            <button type="button" class="btn-action btn-end-turn" id="btnEndTurn" disabled>⏭️ Passar Turno</button>
+          </div>
+        </div>
+
+        <div class="hand-cards-row" id="humanHandRow"></div>
+      </div>
+    </div>
+
+    <!-- Diário de Aventura (Log em Tempo Real) -->
+    <aside class="log-panel">
+      <h3>📜 Diário de Vila Velha</h3>
+      <div class="log-feed" id="logFeed"></div>
+    </aside>
+  </section>
+
+  <!-- MODAL DE REAÇÃO / ESCOLHA INTERATIVA -->
+  <div class="modal-backdrop" id="interactionModal">
+    <div class="modal-box">
+      <h3 id="modalTitle">Atenção, Herói!</h3>
+      <p class="modal-text" id="modalText">Escolha sua reação:</p>
+      <div class="modal-cards-grid" id="modalCardsGrid"></div>
+      <div class="modal-actions" id="modalActions"></div>
+    </div>
+  </div>
+
+  <!-- MODAL DE REGRAS -->
+  <div class="modal-backdrop" id="rulesModal">
+    <div class="modal-box" style="max-width:740px;">
+      <h3>📖 Regras — Faz de Conta: O Grande Desafio de Vila Velha</h3>
+      <div class="rules-list">
+        <div><strong>1. Sem Morte na Terra da Chuva Miúda:</strong> Quando os <strong>Corações (❤️)</strong> de um jogador chegam a zero (e ele não usa uma <em>Poção de Cura</em> na hora), ele simplesmente <strong>desmaia de cansaço</strong>, revela seu papel e descansa até a próxima partida!</div>
+        <div><strong>2. Papéis Secretos e Objetivos:</strong><br>
+          • <strong>👑 Guardião da Vila (Público, +1 ❤️ extra):</strong> fazer todos os Bagunceiros e o Espião desmaiarem.<br>
+          • <strong>🛡️ Ajudante (Secreto):</strong> proteger o Guardião; vence junto com ele, mesmo se desmaiar antes.<br>
+          • <strong>⚡ Bagunceiro da Nuvem (Secreto):</strong> fazer o Guardião desmaiar (derrubar qualquer Bagunceiro rende <strong>+3 cartas</strong>).<br>
+          • <strong>🕵️ Espião Solitário (Secreto):</strong> ser o último herói acordado na brincadeira.</div>
+        <div><strong>3. Estrutura do Turno:</strong><br>
+          • <strong>Pré-Turno:</strong> resolve <em>Nuvem Trovejante</em> (2 a 9 de ♠ tira 3 ❤️) e <em>Teia Pegajosa</em> (♥ escapa; senão pula o turno).<br>
+          • <strong>Fase 1 (Comprar):</strong> compra 2 cartas do monte.<br>
+          • <strong>Fase 2 (Agir):</strong> joga cartas livremente. Limite de <strong>1 carta ATAQUE!</strong> por turno (exceto <em>O Samurai</em> ou com <em>Shurikens da Ninja</em>).<br>
+          • <strong>Fase 3 (Descansar):</strong> no fim do turno, você só pode ficar com cartas na mão iguais aos seus <strong>Corações atuais</strong>.</div>
+        <div><strong>4. Distância e Equipamentos:</strong> Todos começam com a <strong>Espada de Madeira (Alcance 1)</strong>. Cartas de borda azul ficam na mesa: armas aumentam seu alcance (2 a 5), <strong>Cavalo Alado</strong> afasta você em +1 e <strong>Lente de Aumento</strong> aproxima os alvos em -1.</div>
+        <div><strong>5. Penalidade do Guardião:</strong> Se o Guardião fizer um Ajudante desmaiar por engano, o Guardião descarta toda a sua mão!</div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-start" id="btnCloseRules">Entendi! Voltar ao Jogo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE FIM DE JOGO -->
+  <div class="modal-backdrop" id="gameOverModal">
+    <div class="modal-box" style="max-width:680px;">
+      <div class="winner-banner">
+        <h3 style="color:var(--primary-yellow);margin-bottom:4px;" id="winnerTitle">Fim da Aventura!</h3>
+        <p id="winnerSubtitle" style="color:#fff;font-size:0.95rem;"></p>
+      </div>
+      <table class="reveal-table">
+        <thead>
+          <tr>
+            <th>Jogador</th>
+            <th>Herói</th>
+            <th>Papel Secreto</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody id="revealTableBody"></tbody>
+      </table>
+      <div class="modal-actions">
+        <button type="button" class="btn-start" id="btnPlayAgain">🔄 Jogar Novamente</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =====================================================================
+       1. ÍCONES SVG INLINE EXPRESSIVOS
+       ===================================================================== */
+    const ICONS = {
+      ataque: `<svg viewBox="0 0 64 64"><path d="M14 50 L48 16 L54 10 L48 22 L20 50 Z" fill="#e6eef5" stroke="#2a160d" stroke-width="3"/><path d="M12 44 L20 52" stroke="#f8b42c" stroke-width="5" stroke-linecap="round"/><path d="M8 56 L16 48" stroke="#7a5230" stroke-width="6" stroke-linecap="round"/><polygon points="50,8 52,14 58,14 53,18 55,24 50,20 45,24 47,18 42,14 48,14" fill="#f8b42c"/></svg>`,
+      esquiva: `<svg viewBox="0 0 64 64"><path d="M32 8 L52 16 V32 C52 44 43 52 32 56 C21 52 12 44 12 32 V16 Z" fill="#00a8e8" stroke="#2a160d" stroke-width="3"/><path d="M32 14 L46 20 V31 C46 40 39 46 32 49 C25 46 18 40 18 31 V20 Z" fill="#ffd166"/></svg>`,
+      pocao: `<svg viewBox="0 0 64 64"><rect x="26" y="8" width="12" height="7" rx="2" fill="#9c6635" stroke="#2a160d" stroke-width="2.5"/><path d="M27 15 V22 C17 25 14 34 15 44 C16 52 23 56 32 56 C41 56 48 52 49 44 C50 34 47 25 37 22 V15 Z" fill="#ff5e6c" stroke="#2a160d" stroke-width="3"/><path d="M32 45 C32 45 24 39 24 34 C24 31 26 29 29 29 C30.5 29 31.6 30 32 31 C32.4 30 33.5 29 35 29 C38 29 40 31 40 34 C40 39 32 45 32 45 Z" fill="#fff"/></svg>`,
+      mao_leve: `<svg viewBox="0 0 64 64"><rect x="30" y="10" width="22" height="30" rx="3" fill="#ffd166" stroke="#2a160d" stroke-width="2.5" transform="rotate(10 41 25)"/><path d="M14 40 C14 30 22 28 26 32 L30 24 C32 21 37 24 35 28 L31 35 L38 32 C42 30 44 35 40 38 L33 43 C31 50 23 54 16 51 C12 49 12 44 14 40 Z" fill="#f9d2b4" stroke="#2a160d" stroke-width="2.5"/></svg>`,
+      vento: `<svg viewBox="0 0 64 64"><path d="M10 24 H42 C48 24 49 15 41 15 C36 15 35 19 38 21" stroke="#00a8e8" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M8 35 H50 C56 35 57 26 49 26" stroke="#5cd3ff" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M16 46 H45 C51 46 51 54 43 54" stroke="#0077b6" stroke-width="4.5" fill="none" stroke-linecap="round"/></svg>`,
+      desafio: `<svg viewBox="0 0 64 64"><path d="M14 50 L48 16" stroke="#2a160d" stroke-width="4" stroke-linecap="round"/><path d="M50 50 L16 16" stroke="#2a160d" stroke-width="4" stroke-linecap="round"/><path d="M24 18 H40 V30 C40 36 36 40 32 40 C28 40 24 36 24 30 Z" fill="#f8b42c" stroke="#2a160d" stroke-width="2.5"/><rect x="25" y="44" width="14" height="5" rx="2" fill="#7a5230"/></svg>`,
+      enxame: `<svg viewBox="0 0 64 64"><ellipse cx="26" cy="22" rx="8" ry="5" fill="#d9f3ff" stroke="#2a160d" stroke-width="2"/><ellipse cx="38" cy="22" rx="8" ry="5" fill="#d9f3ff" stroke="#2a160d" stroke-width="2"/><ellipse cx="32" cy="36" rx="14" ry="10" fill="#f8b42c" stroke="#2a160d" stroke-width="2.5"/><path d="M27 27 V45 M36 26 V46" stroke="#2a160d" stroke-width="3.5"/></svg>`,
+      feira: `<svg viewBox="0 0 64 64"><rect x="14" y="30" width="36" height="24" fill="#fff" stroke="#2a160d" stroke-width="2.5"/><polygon points="8,30 32,10 56,30" fill="#e74c3c" stroke="#2a160d" stroke-width="2.5"/><polygon points="21,30 32,10 43,30" fill="#f8b42c"/></svg>`,
+      bau_madeira: `<svg viewBox="0 0 64 64"><rect x="12" y="28" width="40" height="24" rx="4" fill="#8b5a2b" stroke="#2a160d" stroke-width="2.5"/><path d="M12 29 C12 16 52 16 52 29 Z" fill="#a66f38" stroke="#2a160d" stroke-width="2.5"/><rect x="28" y="26" width="8" height="10" rx="2" fill="#ffd166" stroke="#2a160d" stroke-width="2"/></svg>`,
+      bau_ferro: `<svg viewBox="0 0 64 64"><rect x="12" y="28" width="40" height="24" rx="4" fill="#5c6b73" stroke="#2a160d" stroke-width="2.5"/><path d="M12 29 C12 16 52 16 52 29 Z" fill="#7c8d96" stroke="#2a160d" stroke-width="2.5"/><polygon points="32,23 38,31 32,39 26,31" fill="#9b59b6" stroke="#2a160d" stroke-width="2"/></svg>`,
+      tempestade: `<svg viewBox="0 0 64 64"><path d="M16 34 C9 34 8 24 15 22 C17 14 28 11 35 16 C41 11 52 15 51 23 C58 24 57 34 49 34 Z" fill="#703893" stroke="#2a160d" stroke-width="2.5"/><polygon points="32,33 24,45 31,45 27,57 41,41 33,41" fill="#f8b42c" stroke="#2a160d" stroke-width="2"/></svg>`,
+      fonte: `<svg viewBox="0 0 64 64"><ellipse cx="32" cy="50" rx="23" ry="8" fill="#8fd3f4" stroke="#2a160d" stroke-width="2.5"/><path d="M23 48 L26 28 H38 L41 48 Z" fill="#d9cfc1" stroke="#2a160d" stroke-width="2.5"/><path d="M32 27 C32 13 18 14 16 27" stroke="#00a8e8" stroke-width="3.5" fill="none"/><path d="M32 27 C32 13 46 14 48 27" stroke="#00a8e8" stroke-width="3.5" fill="none"/></svg>`,
+      teia: `<svg viewBox="0 0 64 64"><g stroke="#5c6b73" stroke-width="2" fill="none"><line x1="32" y1="8" x2="32" y2="56"/><line x1="8" y1="32" x2="56" y2="32"/><line x1="15" y1="15" x2="49" y2="49"/><line x1="49" y1="15" x2="15" y2="49"/><polygon points="32,16 43,21 48,32 43,43 32,48 21,43 16,32 21,21"/></g><circle cx="32" cy="32" r="5" fill="#703893"/></svg>`,
+      lanca: `<svg viewBox="0 0 64 64"><line x1="14" y1="50" x2="44" y2="20" stroke="#7a5230" stroke-width="5" stroke-linecap="round"/><polygon points="54,10 45,29 35,19" fill="#d9e6f2" stroke="#2a160d" stroke-width="2.5"/></svg>`,
+      barreira: `<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="23" fill="#fff6cc" stroke="#f8b42c" stroke-width="4" stroke-dasharray="7 4"/><polygon points="32,16 37,27 49,27 39,34 43,46 32,39 21,46 25,34 15,27 27,27" fill="#ffd166" stroke="#2a160d" stroke-width="2"/></svg>`,
+      cavalo: `<svg viewBox="0 0 64 64"><path d="M28 32 C12 14 8 23 15 33 C11 36 16 42 28 38 Z" fill="#fff" stroke="#00a8e8" stroke-width="2.5"/><path d="M26 50 V34 C26 26 34 22 41 22 L47 15 L50 22 C55 25 55 31 50 34 L44 35 V50 H38 V40 H32 V50 Z" fill="#f4e8c1" stroke="#2a160d" stroke-width="2.5"/></svg>`,
+      shuriken: `<svg viewBox="0 0 64 64"><polygon points="32,8 38,24 54,30 38,36 32,52 26,36 10,30 26,24" fill="#703893" stroke="#2a160d" stroke-width="2.5"/><circle cx="32" cy="30" r="5" fill="#ffd166" stroke="#2a160d" stroke-width="2"/></svg>`,
+      nuvem: `<svg viewBox="0 0 64 64"><path d="M15 38 C8 38 7 27 15 25 C17 15 29 13 36 18 C42 13 54 18 52 27 C59 28 58 38 50 38 Z" fill="#5c6b73" stroke="#2a160d" stroke-width="2.5"/><polygon points="32,37 25,48 32,48 28,58 42,44 34,44" fill="#f8b42c" stroke="#2a160d" stroke-width="2"/></svg>`,
+      lente: `<svg viewBox="0 0 64 64"><line x1="39" y1="39" x2="53" y2="53" stroke="#7a5230" stroke-width="7" stroke-linecap="round"/><circle cx="28" cy="28" r="17" fill="#d9f3ff" stroke="#f8b42c" stroke-width="5"/><circle cx="28" cy="28" r="17" fill="none" stroke="#2a160d" stroke-width="2"/></svg>`,
+      funda: `<svg viewBox="0 0 64 64"><path d="M32 54 V36 M32 36 L19 18 M32 36 L45 18" stroke="#7a5230" stroke-width="6" stroke-linecap="round"/><path d="M19 18 Q32 27 45 18" stroke="#f8b42c" stroke-width="3" fill="none"/><circle cx="32" cy="22" r="6" fill="#00a8e8" stroke="#2a160d" stroke-width="2"/></svg>`,
+      arco: `<svg viewBox="0 0 64 64"><path d="M21 12 C47 18 47 46 21 52" stroke="#2e8b57" stroke-width="5" fill="none" stroke-linecap="round"/><line x1="21" y1="12" x2="21" y2="52" stroke="#7a5230" stroke-width="2"/><line x1="13" y1="32" x2="50" y2="32" stroke="#7a5230" stroke-width="3"/><polygon points="56,32 46,27 46,37" fill="#f8b42c"/></svg>`,
+      cajado: `<svg viewBox="0 0 64 64"><line x1="17" y1="54" x2="42" y2="24" stroke="#5c3c20" stroke-width="5.5" stroke-linecap="round"/><polygon points="44,10 52,21 44,32 36,21" fill="#00a8e8" stroke="#2a160d" stroke-width="2.5"/></svg>`
+    };
+
+    /* =====================================================================
+       2. DEFINIÇÕES DE HERÓIS (16 CLASSES) E CARTAS (80 EXATAS)
+       ===================================================================== */
+    const HEROES_DATA = [
+      { id: 'guerreiro', name: 'O Guerreiro', hearts: 4, icon: 'ataque', desc: 'Sempre que perde 1 Coração, compra 1 carta do monte.' },
+      { id: 'aventureiro', name: 'O Aventureiro', hearts: 4, icon: 'bau_madeira', desc: 'Na Fase 1, mostra a 2ª carta comprada; se for ♥ ou ♦, compra +1 carta.' },
+      { id: 'dancarina', name: 'A Dançarina', hearts: 4, icon: 'esquiva', desc: 'Pode usar ATAQUE! como ESQUIVA! e vice-versa (máx. 1 ataque/turno).' },
+      { id: 'ninja', name: 'A Ninja', hearts: 3, icon: 'shuriken', desc: 'Quando perde Coração por carta de outro jogador, pega 1 carta da mão dele.' },
+      { id: 'domador', name: 'O Domador', hearts: 4, icon: 'cavalo', desc: 'Na Fase 1, seu pet pode puxar a 1ª carta da mão de outro jogador.' },
+      { id: 'defensora', name: 'A Defensora', hearts: 4, icon: 'barreira', desc: 'Possui uma Barreira de Luz virtual permanente (acumula com real).' },
+      { id: 'exploradora', name: 'A Exploradora', hearts: 4, icon: 'feira', desc: 'Na Fase 1, olha 3 cartas do monte, escolhe 2 e devolve 1 ao topo.' },
+      { id: 'bardo', name: 'O Bardo', hearts: 4, icon: 'fonte', desc: 'Em qualquer Teste de Sorte, vira 2 cartas e escolhe qual usar.' },
+      { id: 'fada', name: 'A Fada', hearts: 3, icon: 'cavalo', desc: 'Possui um Cavalo Alado virtual permanente (+1 de distância; acumula).' },
+      { id: 'engenhoqueiro', name: 'O Engenhoqueiro', hearts: 4, icon: 'bau_ferro', desc: 'Na Fase 1, pode pegar a 1ª carta do descarte em vez do monte.' },
+      { id: 'arqueiro', name: 'O Arqueiro', hearts: 4, icon: 'arco', desc: 'Possui uma Lente de Aumento virtual permanente (-1 de distância; acumula).' },
+      { id: 'fazendeira', name: 'A Fazendeira', hearts: 4, icon: 'pocao', desc: 'No seu turno, pode descartar 2 cartas da mão para recuperar 1 Coração.' },
+      { id: 'barbaro', name: 'O Bárbaro', hearts: 4, icon: 'desafio', desc: 'Seus ATAQUES! exigem 2 ESQUIVAS! para serem anulados.' },
+      { id: 'alquimista', name: 'A Alquimista', hearts: 4, icon: 'pocao', desc: 'Assim que ficar sem cartas na mão, compra 1 carta imediatamente.' },
+      { id: 'mago', name: 'O Mago', hearts: 4, icon: 'cajado', desc: 'Sempre que outro jogador desmaiar, recolhe todas as cartas dele.' },
+      { id: 'samurai', name: 'O Samurai', hearts: 4, icon: 'ataque', desc: 'Pode jogar quantas cartas ATAQUE! quiser durante seu turno.' }
+    ];
+
+    const CARD_TEMPLATES = [
+      // 63 Borda Marrom
+      { key: 'ataque', name: 'ATAQUE!', color: 'brown', type: 'Ação', icon: 'ataque', desc: 'Tira 1 ❤️ de um alvo no alcance (máx. 1/turno).', target: 'reach',
+        suits: ['A♠','K♠','Q♠','J♠','10♠','9♠','8♠','7♠','6♠','5♠','4♠','3♠','2♠','A♦','K♦','Q♦','J♦','10♦','9♦','8♦','7♦','6♦','5♦','4♦','3♦'] },
+      { key: 'esquiva', name: 'ESQUIVA!', color: 'brown', type: 'Reação', icon: 'esquiva', desc: 'Anula 1 ATAQUE! direcionado a você.', target: 'reaction',
+        suits: ['2♣','3♣','4♣','5♣','6♣','7♣','8♣','9♣','10♣','J♣','Q♣','K♣'] },
+      { key: 'pocao', name: 'Poção de Cura', color: 'brown', type: 'Ação', icon: 'pocao', desc: 'Recupera +1 ❤️ (inativa com 2 jogadores).', target: 'self',
+        suits: ['6♥','7♥','8♥','9♥','10♥','J♥'] },
+      { key: 'mao_leve', name: 'Mão Leve!', color: 'brown', type: 'Ação', icon: 'mao_leve', desc: 'Pega 1 carta (mão ou mesa) a distância 1.', target: 'dist1_card',
+        suits: ['J♥','Q♥','A♥','8♦'] },
+      { key: 'vento', name: 'Vento Forte!', color: 'brown', type: 'Ação', icon: 'vento', desc: 'Descarta 1 carta (mão ou mesa) a qualquer distância.', target: 'any_card',
+        suits: ['K♥','9♦','10♦','J♦'] },
+      { key: 'desafio', name: 'Desafio de Heróis!', color: 'brown', type: 'Ação', icon: 'desafio', desc: 'Duelo de cartas ATAQUE!; quem ficar sem perde 1 ❤️.', target: 'any_player',
+        suits: ['Q♦','J♠','8♣'] },
+      { key: 'enxame', name: 'Enxame de Insetos!', color: 'brown', type: 'Ação', icon: 'enxame', desc: 'Outros descartam 1 ATAQUE! ou perdem 1 ❤️.', target: 'all_others',
+        suits: ['K♦','A♦'] },
+      { key: 'feira', name: 'Feira de Vila Velha', color: 'brown', type: 'Ação', icon: 'feira', desc: 'Revela cartas para todos escolherem 1 em sentido horário.', target: 'all',
+        suits: ['9♣','Q♠'] },
+      { key: 'bau_madeira', name: 'Baú de Madeira', color: 'brown', type: 'Tesouro', icon: 'bau_madeira', desc: 'Compre 2 cartas do monte.', target: 'self',
+        suits: ['9♠','9♠'] },
+      { key: 'bau_ferro', name: 'Baú de Ferro', color: 'brown', type: 'Tesouro', icon: 'bau_ferro', desc: 'Compre 3 cartas do monte.', target: 'self',
+        suits: ['3♥'] },
+      { key: 'tempestade', name: 'Tempestade de Raios', color: 'brown', type: 'Ação', icon: 'tempestade', desc: 'Dispara 1 ATAQUE! em todos os outros jogadores.', target: 'all_others',
+        suits: ['10♥'] },
+      { key: 'fonte', name: 'Fonte de Água Mágica', color: 'brown', type: 'Ação', icon: 'fonte', desc: 'Todos os jogadores recuperam +1 ❤️.', target: 'all',
+        suits: ['5♥'] },
+
+      // 17 Borda Azul
+      { key: 'teia', name: 'Teia Pegajosa', color: 'blue', type: 'Condição', icon: 'teia', desc: 'Prende um alvo (exceto Guardião). ♥ escapa no pré-turno.', target: 'other_non_sheriff',
+        suits: ['J♠','10♠','4♥'] },
+      { key: 'lanca', name: 'Lança (Alcance 2)', color: 'blue', type: 'Arma', icon: 'lanca', desc: 'Equipa arma com alcance 2.', target: 'equip', range: 2,
+        suits: ['J♣','Q♣','K♠'] },
+      { key: 'barreira', name: 'Barreira de Luz', color: 'blue', type: 'Proteção', icon: 'barreira', desc: 'Ao sofrer ATAQUE!, vire 1 carta: ♥ anula!', target: 'equip',
+        suits: ['Q♠','K♠'] },
+      { key: 'cavalo', name: 'Cavalo Alado', color: 'blue', type: 'Montaria', icon: 'cavalo', desc: 'Outros veem você a +1 de distância.', target: 'equip',
+        suits: ['8♥','9♥'] },
+      { key: 'shuriken', name: 'Shurikens da Ninja', color: 'blue', type: 'Arma', icon: 'shuriken', desc: 'Alcance 1; permite jogar quantos ATAQUE! quiser.', target: 'equip', range: 1, unlimitedAttack: true,
+        suits: ['10♠','10♣'] },
+      { key: 'nuvem', name: 'Nuvem Trovejante', color: 'blue', type: 'Condição', icon: 'nuvem', desc: 'No pré-turno: 2–9♠ tira 3 ❤️; senão passa à esquerda.', target: 'equip',
+        suits: ['2♥'] },
+      { key: 'lente', name: 'Lente de Aumento', color: 'blue', type: 'Item', icon: 'lente', desc: 'Você vê outros jogadores a -1 de distância.', target: 'equip',
+        suits: ['A♠'] },
+      { key: 'funda', name: 'Funda Derruba-Gigantes', color: 'blue', type: 'Arma', icon: 'funda', desc: 'Equipa arma com alcance 3.', target: 'equip', range: 3,
+        suits: ['K♣'] },
+      { key: 'arco', name: 'Arco Élfico', color: 'blue', type: 'Arma', icon: 'arco', desc: 'Equipa arma com alcance 4.', target: 'equip', range: 4,
+        suits: ['A♣'] },
+      { key: 'cajado', name: 'Cajado de Zaimen', color: 'blue', type: 'Arma', icon: 'cajado', desc: 'Equipa arma com alcance 5.', target: 'equip', range: 5,
+        suits: ['8♠'] }
+    ];
+
+    const ROLE_META = {
+      guardiao: { label: '👑 Guardião da Vila', css: 'role-guardiao', goal: 'Fazer todos os Bagunceiros e o Espião desmaiarem!' },
+      ajudante: { label: '🛡️ Ajudante', css: 'role-ajudante', goal: 'Proteger o Guardião da Vila até a vitória!' },
+      bagunceiro: { label: '⚡ Bagunceiro', css: 'role-bagunceiro', goal: 'Fazer o Guardião da Vila desmaiar!' },
+      espiao: { label: '🕵️ Espião Solitário', css: 'role-espiao', goal: 'Ser o último herói acordado (Guardião cai por último)!' }
+    };
+
+    const BOT_NAMES = ['Léo', 'Maya', 'Téo', 'Nina', 'Bia', 'Davi'];
+
+    /* =====================================================================
+       3. ESTADO DO LOBBY E DO JOGO
+       ===================================================================== */
+    const lobbyState = {
+      playerCount: 5,
+      roleChoice: 'random',
+      heroChoice: 'random'
+    };
+
+    let G = null; // Estado ativo da partida
+
+    function initLobby() {
+      const heroesGrid = document.getElementById('heroesGrid');
+      let html = `
+        <button type="button" class="hero-option active" data-hero="random">
+          <div class="hero-opt-top"><span>🎲 Herói Aleatório</span><span>❤️❤️❤️(❤️)</span></div>
+          <div class="hero-opt-desc">Deixe o destino de Vila Velha escolher um dos 16 heróis para você!</div>
+        </button>
+      `;
+      HEROES_DATA.forEach(h => {
+        html += `
+          <button type="button" class="hero-option" data-hero="${h.id}">
+            <div class="hero-opt-top"><span>${h.name}</span><span>${'❤️'.repeat(h.hearts)}</span></div>
+            <div class="hero-opt-desc">${h.desc}</div>
+          </button>
+        `;
+      });
+      heroesGrid.innerHTML = html;
+
+      document.getElementById('playerCountPills').addEventListener('click', e => {
+        const btn = e.target.closest('.choice-btn');
+        if (!btn) return;
+        document.querySelectorAll('#playerCountPills .choice-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        lobbyState.playerCount = Number(btn.dataset.count);
+        updateRoleDistInfo();
+      });
+
+      document.getElementById('roleChoicePills').addEventListener('click', e => {
+        const btn = e.target.closest('.choice-btn');
+        if (!btn) return;
+        document.querySelectorAll('#roleChoicePills .choice-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        lobbyState.roleChoice = btn.dataset.role;
+        const hint = document.getElementById('roleGoalHint');
+        if (lobbyState.roleChoice === 'random') {
+          hint.innerHTML = '<strong>Objetivo:</strong> Sorteado secretamente no início da partida!';
+        } else {
+          hint.innerHTML = `<strong>Seu Objetivo:</strong> ${ROLE_META[lobbyState.roleChoice].goal}`;
+        }
+      });
+
+      heroesGrid.addEventListener('click', e => {
+        const btn = e.target.closest('.hero-option');
+        if (!btn) return;
+        document.querySelectorAll('.hero-option').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        lobbyState.heroChoice = btn.dataset.hero;
+      });
+
+      document.getElementById('btnStartGame').addEventListener('click', startNewGame);
+      document.getElementById('btnOpenRules').addEventListener('click', () => document.getElementById('rulesModal').classList.add('active'));
+      document.getElementById('btnRulesLobby').addEventListener('click', () => document.getElementById('rulesModal').classList.add('active'));
+      document.getElementById('btnCloseRules').addEventListener('click', () => document.getElementById('rulesModal').classList.remove('active'));
+      document.getElementById('btnBackLobby').addEventListener('click', returnToLobby);
+      document.getElementById('btnPlayAgain').addEventListener('click', () => {
+        document.getElementById('gameOverModal').classList.remove('active');
+        returnToLobby();
+      });
+
+      document.getElementById('btnEndTurn').addEventListener('click', handleHumanEndTurn);
+      document.getElementById('btnCancelTarget').addEventListener('click', () => {
+        if (!G) return;
+        G.selectedCardId = null;
+        G.pendingAction = null;
+        updatePrompt('Seleção cancelada. Jogue uma carta ou passe o turno.');
+        renderAll();
+      });
+      document.getElementById('btnUseSkill').addEventListener('click', handleHumanSkill);
+    }
+
+    function updateRoleDistInfo() {
+      const map = {
+        4: '1 Guardião da Vila (revelado), 2 Bagunceiros da Nuvem e 1 Espião Solitário.',
+        5: '1 Guardião da Vila (revelado), 1 Ajudante, 2 Bagunceiros da Nuvem e 1 Espião Solitário.',
+        6: '1 Guardião da Vila (revelado), 1 Ajudante, 3 Bagunceiros da Nuvem e 1 Espião Solitário.',
+        7: '1 Guardião da Vila (revelado), 2 Ajudantes, 3 Bagunceiros da Nuvem e 1 Espião Solitário.'
+      };
+      document.getElementById('roleDistInfo').innerHTML = `<strong>Distribuição (${lobbyState.playerCount} jogadores):</strong> ${map[lobbyState.playerCount]}`;
+    }
+
+    function returnToLobby() {
+      G = null;
+      document.getElementById('gameScreen').classList.remove('active');
+      document.getElementById('lobbyScreen').style.display = 'flex';
+      document.getElementById('btnBackLobby').style.display = 'none';
+    }
+
+    /* =====================================================================
+       4. CONSTRUÇÃO DO BARALHO E INICIALIZAÇÃO DA PARTIDA
+       ===================================================================== */
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function buildDeck80() {
+      const deck = [];
+      let uid = 1;
+      CARD_TEMPLATES.forEach(tpl => {
+        tpl.suits.forEach(suit => {
+          deck.push({
+            uid: `c_${uid++}`,
+            key: tpl.key,
+            name: tpl.name,
+            color: tpl.color,
+            type: tpl.type,
+            icon: tpl.icon,
+            desc: tpl.desc,
+            target: tpl.target,
+            range: tpl.range || null,
+            unlimitedAttack: !!tpl.unlimitedAttack,
+            suit
+          });
+        });
+      });
+      return shuffle(deck);
+    }
+
+    function getRolesPool(count) {
+      if (count === 4) return ['guardiao', 'espiao', 'bagunceiro', 'bagunceiro'];
+      if (count === 5) return ['guardiao', 'espiao', 'bagunceiro', 'bagunceiro', 'ajudante'];
+      if (count === 6) return ['guardiao', 'espiao', 'bagunceiro', 'bagunceiro', 'bagunceiro', 'ajudante'];
+      return ['guardiao', 'espiao', 'bagunceiro', 'bagunceiro', 'bagunceiro', 'ajudante', 'ajudante'];
+    }
+
+    function startNewGame() {
+      const count = lobbyState.playerCount;
+      let rolesPool = getRolesPool(count);
+      let humanRole = lobbyState.roleChoice;
+
+      if (humanRole === 'random') {
+        rolesPool = shuffle(rolesPool);
+        humanRole = rolesPool.pop();
+      } else {
+        const idx = rolesPool.indexOf(humanRole);
+        rolesPool.splice(idx, 1);
+        rolesPool = shuffle(rolesPool);
+      }
+
+      let heroesPool = shuffle(HEROES_DATA);
+      let humanHero;
+      if (lobbyState.heroChoice === 'random') {
+        humanHero = heroesPool.pop();
+      } else {
+        const hIdx = heroesPool.findIndex(h => h.id === lobbyState.heroChoice);
+        humanHero = heroesPool.splice(hIdx, 1)[0];
+      }
+
+      const players = [];
+      const humanMaxHp = humanHero.hearts + (humanRole === 'guardiao' ? 1 : 0);
+      players.push({
+        id: 0,
+        name: 'Você',
+        isHuman: true,
+        role: humanRole,
+        revealed: humanRole === 'guardiao',
+        hero: humanHero,
+        hp: humanMaxHp,
+        maxHp: humanMaxHp,
+        alive: true,
+        hand: [],
+        weapon: null, // null = Espada de Madeira (alcance 1)
+        equips: [],   // cartas azuis ativas (Barreira, Cavalo, Lente, Teia, Nuvem)
+        attacksPlayed: 0,
+        suspicion: {} // usado pelos bots
+      });
+
+      const botNames = shuffle(BOT_NAMES);
+      for (let i = 1; i < count; i++) {
+        const r = rolesPool.pop();
+        const h = heroesPool.pop();
+        const maxHp = h.hearts + (r === 'guardiao' ? 1 : 0);
+        players.push({
+          id: i,
+          name: `${botNames[i - 1]} (Bot)`,
+          isHuman: false,
+          role: r,
+          revealed: r === 'guardiao',
+          hero: h,
+          hp: maxHp,
+          maxHp: maxHp,
+          alive: true,
+          hand: [],
+          weapon: null,
+          equips: [],
+          attacksPlayed: 0,
+          suspicion: {}
+        });
+      }
+
+      // Inicializar tabela de suspeita dos bots
+      players.forEach(p => {
+        players.forEach(other => {
+          if (p.id !== other.id) p.suspicion[other.id] = 0; // >0 = hostil ao Guardião, <0 = aliado ao Guardião
+        });
+      });
+
+      const deck = buildDeck80();
+      G = {
+        players,
+        deck,
+        discard: [],
+        turnIndex: players.findIndex(p => p.role === 'guardiao'),
+        phase: 'idle', // 'draw', 'action', 'discard', 'bot', 'gameover'
+        selectedCardId: null,
+        pendingAction: null,
+        gameOver: false
+      };
+
+      // Comprar cartas iniciais = Corações iniciais
+      players.forEach(p => {
+        for (let c = 0; c < p.maxHp; c++) {
+          drawCards(p, 1, true);
+        }
+      });
+
+      document.getElementById('lobbyScreen').style.display = 'none';
+      document.getElementById('gameScreen').classList.add('active');
+      document.getElementById('btnBackLobby').style.display = 'inline-flex';
+      document.getElementById('logFeed').innerHTML = '';
+
+      const sheriff = players[G.turnIndex];
+      addLog(`🏰 A aventura começou em Vila Velha! <strong>${sheriff.name}</strong> é o <strong>Guardião da Vila</strong> e começa jogando.`, 'turn');
+      renderAll();
+      setTimeout(() => beginTurn(), 750);
+    }
+
+    /* =====================================================================
+       5. UTILITÁRIOS DE BARALHO, DISTÂNCIA E HABILIDADES
+       ===================================================================== */
+    function drawOneFromDeck() {
+      if (G.deck.length === 0) {
+        if (G.discard.length === 0) return null;
+        G.deck = shuffle(G.discard);
+        G.discard = [];
+        addLog('🔄 O monte de compras acabou! O descarte foi reembaralhado.', 'special');
+      }
+      return G.deck.pop();
+    }
+
+    function drawCards(player, amount, silent = false) {
+      const drawn = [];
+      for (let i = 0; i < amount; i++) {
+        const card = drawOneFromDeck();
+        if (card) {
+          player.hand.push(card);
+          drawn.push(card);
+        }
+      }
+      if (!silent && drawn.length > 0) {
+        addLog(`🃏 <strong>${player.name}</strong> comprou ${drawn.length} carta(s).`);
+      }
+      return drawn;
+    }
+
+    function discardCardObj(card) {
+      if (card) G.discard.push(card);
+    }
+
+    function checkSuzyLafayette(player) {
+      if (player.alive && player.hero.id === 'alquimista' && player.hand.length === 0) {
+        addLog(`🧪 <strong>${player.name} (A Alquimista)</strong> ficou sem cartas e comprou +1 carta!`, 'special');
+        drawCards(player, 1, true);
+      }
+    }
+
+    function removeFromHand(player, cardUid) {
+      const idx = player.hand.findIndex(c => c.uid === cardUid);
+      if (idx === -1) return null;
+      const [card] = player.hand.splice(idx, 1);
+      checkSuzyLafayette(player);
+      return card;
+    }
+
+    function getAlivePlayers() {
+      return G.players.filter(p => p.alive);
+    }
+
+    function getDistance(fromPlayer, toPlayer) {
+      if (fromPlayer.id === toPlayer.id) return 0;
+      const alive = getAlivePlayers();
+      const idxA = alive.findIndex(p => p.id === fromPlayer.id);
+      const idxB = alive.findIndex(p => p.id === toPlayer.id);
+      if (idxA === -1 || idxB === -1) return 99;
+
+      const n = alive.length;
+      const cw = (idxB - idxA + n) % n;
+      const ccw = (idxA - idxB + n) % n;
+      let dist = Math.min(cw, ccw);
+
+      // Modificador defensivo do alvo (+1 Cavalo Alado / +1 A Fada)
+      if (toPlayer.equips.some(e => e.key === 'cavalo')) dist += 1;
+      if (toPlayer.hero.id === 'fada') dist += 1;
+
+      // Modificador ofensivo do atacante (-1 Lente de Aumento / -1 O Arqueiro)
+      if (fromPlayer.equips.some(e => e.key === 'lente')) dist -= 1;
+      if (fromPlayer.hero.id === 'arqueiro') dist -= 1;
+
+      return Math.max(1, dist);
+    }
+
+    function getPlayerRange(player) {
+      return player.weapon ? player.weapon.range : 1;
+    }
+
+    function canPlayAttack(player) {
+      if (player.hero.id === 'samurai') return true;
+      if (player.weapon && player.weapon.unlimitedAttack) return true;
+      return player.attacksPlayed < 1;
+    }
+
+    function flipLuckCard(player, reason) {
+      const isBardo = player.hero.id === 'bardo';
+      if (isBardo) {
+        const c1 = drawOneFromDeck();
+        const c2 = drawOneFromDeck();
+        if (!c1) return null;
+        if (!c2) {
+          discardCardObj(c1);
+          addLog(`🎵 <strong>${player.name} (O Bardo)</strong> virou <strong>${c1.name} (${c1.suit})</strong> para ${reason}.`, 'special');
+          return c1;
+        }
+        // Escolhe automaticamente a melhor carta para o jogador
+        let chosen = c1;
+        if (reason.includes('Nuvem')) {
+          const c1Bad = isDynamiteExplosion(c1);
+          chosen = c1Bad ? c2 : c1;
+        } else {
+          chosen = c2.suit.includes('♥') ? c2 : c1;
+        }
+        discardCardObj(c1);
+        discardCardObj(c2);
+        addLog(`🎵 <strong>${player.name} (O Bardo)</strong> virou <strong>${c1.suit}</strong> e <strong>${c2.suit}</strong> para ${reason} e escolheu <strong>${chosen.suit}</strong>!`, 'special');
+        return chosen;
+      }
+
+      const card = drawOneFromDeck();
+      if (card) {
+        discardCardObj(card);
+        addLog(`🍀 Teste de Sorte (${reason}) de <strong>${player.name}</strong>: virou <strong>${card.suit}</strong>.`, 'special');
+      }
+      return card;
+    }
+
+    function isDynamiteExplosion(card) {
+      if (!card || !card.suit.includes('♠')) return false;
+      const val = card.suit.replace('♠', '');
+      return ['2','3','4','5','6','7','8','9'].includes(val);
+    }
+
+    /* =====================================================================
+       6. FLUXO DE TURNO (PRÉ-TURNO -> FASE 1 -> FASE 2 -> FASE 3)
+       ===================================================================== */
+    function nextAliveTurnIndex(currentIdx) {
+      const total = G.players.length;
+      for (let step = 1; step <= total; step++) {
+        const nextIdx = (currentIdx + step) % total;
+        if (G.players[nextIdx].alive) return nextIdx;
+      }
+      return currentIdx;
+    }
+
+    async function beginTurn() {
+      if (!G || G.gameOver) return;
+      const player = G.players[G.turnIndex];
+      if (!player.alive) {
+        G.turnIndex = nextAliveTurnIndex(G.turnIndex);
+        return beginTurn();
+      }
+
+      player.attacksPlayed = 0;
+      G.selectedCardId = null;
+      G.pendingAction = null;
+
+      addLog(`⏳ Turno de <strong>${player.name}</strong> (${player.hero.name}).`, 'turn');
+      renderAll();
+
+      // 1. Pré-Turno: Nuvem Trovejante (sempre primeiro!)
+      const nuvemIdx = player.equips.findIndex(e => e.key === 'nuvem');
+      if (nuvemIdx !== -1) {
+        await sleep(600);
+        const [nuvemCard] = player.equips.splice(nuvemIdx, 1);
+        const luck = flipLuckCard(player, 'Nuvem Trovejante');
+        if (luck && isDynamiteExplosion(luck)) {
+          discardCardObj(nuvemCard);
+          addLog(`⛈️ CABUM! A <strong>Nuvem Trovejante</strong> soltou um trovão enorme em <strong>${player.name}</strong> (-3 ❤️)!`, 'attack');
+          await applyDamage(player, 3, null);
+          if (G.gameOver || !player.alive) {
+            if (!G.gameOver) advanceToNextPlayer();
+            return;
+          }
+        } else {
+          const leftIdx = nextAliveTurnIndex(G.turnIndex);
+          const leftPlayer = G.players[leftIdx];
+          leftPlayer.equips.push(nuvemCard);
+          addLog(`☁️ A <strong>Nuvem Trovejante</strong> não trovejou e passou para <strong>${leftPlayer.name}</strong>!`);
+        }
+        renderAll();
+      }
+
+      // 2. Pré-Turno: Teia Pegajosa
+      const teiaIdx = player.equips.findIndex(e => e.key === 'teia');
+      if (teiaIdx !== -1) {
+        await sleep(600);
+        const [teiaCard] = player.equips.splice(teiaIdx, 1);
+        discardCardObj(teiaCard);
+        const luck = flipLuckCard(player, 'Teia Pegajosa');
+        if (luck && luck.suit.includes('♥')) {
+          addLog(`🕸️ <strong>${player.name}</strong> tirou Copas (♥) e escapou da <strong>Teia Pegajosa</strong>!`, 'heal');
+        } else {
+          addLog(`🕸️ <strong>${player.name}</strong> ficou preso na <strong>Teia Pegajosa</strong> e pulou as fases de Comprar e Agir!`, 'special');
+          renderAll();
+          await sleep(850);
+          await startDiscardPhase(player);
+          return;
+        }
+        renderAll();
+      }
+
+      // 3. Fase 1: Comprar 2 cartas (com suporte às habilidades de compra)
+      await executeDrawPhase(player);
+    }
+
+    async function executeDrawPhase(player) {
+      if (G.gameOver) return;
+      G.phase = 'draw';
+      renderAll();
+      await sleep(450);
+
+      // O Aventureiro (Black Jack)
+      if (player.hero.id === 'aventureiro') {
+        const c1 = drawOneFromDeck();
+        const c2 = drawOneFromDeck();
+        if (c1) player.hand.push(c1);
+        if (c2) player.hand.push(c2);
+        addLog(`🧭 <strong>${player.name} (O Aventureiro)</strong> revelou a 2ª carta: <strong>${c2 ? c2.name + ' (' + c2.suit + ')' : ''}</strong>.`, 'special');
+        if (c2 && (c2.suit.includes('♥') || c2.suit.includes('♦'))) {
+          drawCards(player, 1, true);
+          addLog(`✨ Deu sorte (♥/♦)! Comprou <strong>+1 carta extra</strong>!`, 'heal');
+        }
+      }
+      // A Exploradora (Kit Carlson) - versão interativa para humano
+      else if (player.hero.id === 'exploradora' && player.isHuman && G.deck.length >= 3) {
+        const top3 = [drawOneFromDeck(), drawOneFromDeck(), drawOneFromDeck()].filter(Boolean);
+        await promptKitCarlson(player, top3);
+      }
+      // O Engenhoqueiro (Pedro Ramirez) - compra do descarte se útil
+      else if (player.hero.id === 'engenhoqueiro' && G.discard.length > 0) {
+        if (player.isHuman) {
+          const topDiscard = G.discard[G.discard.length - 1];
+          const takeDiscard = await askYesNo(
+            '⚙️ Poder de O Engenhoqueiro',
+            `Deseja pegar <strong>${topDiscard.name} (${topDiscard.suit})</strong> do topo do descarte como sua 1ª carta?`,
+            'Pegar do Descarte',
+            'Comprar do Monte'
+          );
+          if (takeDiscard) {
+            player.hand.push(G.discard.pop());
+            drawCards(player, 1, true);
+            addLog(`⚙️ <strong>${player.name}</strong> pegou <strong>${topDiscard.name}</strong> do descarte e +1 do monte!`, 'special');
+          } else {
+            drawCards(player, 2);
+          }
+        } else {
+          const topDiscard = G.discard[G.discard.length - 1];
+          if (['pocao','ataque','esquiva','bau_ferro','bau_madeira'].includes(topDiscard.key)) {
+            player.hand.push(G.discard.pop());
+            drawCards(player, 1, true);
+            addLog(`⚙️ <strong>${player.name}</strong> reaproveitou <strong>${topDiscard.name}</strong> do descarte!`, 'special');
+          } else {
+            drawCards(player, 2);
+          }
+        }
+      }
+      // O Domador (Jesse Jones) - pode puxar 1ª carta da mão de outro jogador
+      else if (player.hero.id === 'domador' && player.isHuman && getAlivePlayers().some(o => o.id !== player.id && o.hand.length > 0)) {
+        const usePet = await askYesNo(
+          '🐾 Poder de O Domador',
+          'Deseja mandar seu pet pegar a 1ª carta da mão de um oponente em vez do monte?',
+          'Usar Pet (Pegar Carta)',
+          'Comprar 2 do Monte'
+        );
+        if (usePet) {
+          const targets = getAlivePlayers().filter(o => o.id !== player.id && o.hand.length > 0);
+          const chosen = await promptSelectPlayer('Escolha de quem o pet vai puxar 1 carta:', targets);
+          if (chosen && chosen.hand.length > 0) {
+            const randIdx = Math.floor(Math.random() * chosen.hand.length);
+            const [stolen] = chosen.hand.splice(randIdx, 1);
+            checkSuzyLafayette(chosen);
+            player.hand.push(stolen);
+            drawCards(player, 1, true);
+            addLog(`🐾 O pet de <strong>${player.name}</strong> puxou 1 carta de <strong>${chosen.name}</strong> e comprou +1 do monte!`, 'special');
+          } else {
+            drawCards(player, 2);
+          }
+        } else {
+          drawCards(player, 2);
+        }
+      } else {
+        drawCards(player, 2);
+      }
+
+      if (player.isHuman) {
+        G.phase = 'action';
+        updatePrompt('Sua vez! Clique em uma carta da mão para jogar ou clique em "Passar Turno".');
+        renderAll();
+      } else {
+        G.phase = 'bot';
+        updatePrompt(`${player.name} está pensando na jogada...`);
+        renderAll();
+        await runBotTurn(player);
+      }
+    }
+
+    /* =====================================================================
+       7. EXECUÇÃO DE CARTAS E REGRAS DE COMBATE / REAÇÃO
+       ===================================================================== */
+    function isCardPlayableByHuman(card) {
+      if (!G || G.phase !== 'action' || G.players[G.turnIndex].id !== 0) return false;
+      const me = G.players[0];
+
+      if (card.key === 'esquiva' && me.hero.id !== 'dancarina') return false;
+      if (card.key === 'ataque' || (card.key === 'esquiva' && me.hero.id === 'dancarina')) {
+        if (!canPlayAttack(me)) return false;
+        return getAlivePlayers().some(o => o.id !== me.id && getDistance(me, o) <= getPlayerRange(me));
+      }
+      if (card.key === 'pocao') {
+        return me.hp < me.maxHp && getAlivePlayers().length > 2;
+      }
+      if (card.key === 'mao_leve') {
+        return getAlivePlayers().some(o => o.id !== me.id && getDistance(me, o) <= 1 && (o.hand.length > 0 || o.weapon || o.equips.length > 0));
+      }
+      if (card.key === 'vento') {
+        return getAlivePlayers().some(o => o.id !== me.id && (o.hand.length > 0 || o.weapon || o.equips.length > 0));
+      }
+      if (card.key === 'teia') {
+        return getAlivePlayers().some(o => o.id !== me.id && o.role !== 'guardiao' && !o.equips.some(e => e.key === 'teia'));
+      }
+      if (card.color === 'blue' && card.target === 'equip' && !card.range) {
+        return !me.equips.some(e => e.key === card.key);
+      }
+      return true;
+    }
+
+    async function handleHumanCardClick(cardUid) {
+      const me = G.players[0];
+      if (G.phase === 'discard') {
+        const discarded = removeFromHand(me, cardUid);
+        if (discarded) {
+          discardCardObj(discarded);
+          addLog(`🗑️ <strong>Você</strong> descartou <strong>${discarded.name}</strong>.`);
+          if (me.hand.length <= me.hp) {
+            renderAll();
+            advanceToNextPlayer();
+          } else {
+            updatePrompt(`Descarte mais ${me.hand.length - me.hp} carta(s) para igualar seus ${me.hp} ❤️.`);
+            renderAll();
+          }
+        }
+        return;
+      }
+
+      if (G.phase !== 'action' || G.players[G.turnIndex].id !== 0) return;
+      const card = me.hand.find(c => c.uid === cardUid);
+      if (!card || !isCardPlayableByHuman(card)) return;
+
+      // Toggle seleção se exigir alvo
+      if (G.selectedCardId === cardUid) {
+        G.selectedCardId = null;
+        G.pendingAction = null;
+        updatePrompt('Seleção cancelada. Escolha uma carta ou passe o turno.');
+        renderAll();
+        return;
+      }
+
+      const isAttackCard = card.key === 'ataque' || (card.key === 'esquiva' && me.hero.id === 'dancarina');
+      if (isAttackCard) {
+        G.selectedCardId = cardUid;
+        G.pendingAction = { type: 'attack', card };
+        updatePrompt(`🎯 Escolha um alvo dentro do alcance ${getPlayerRange(me)} para receber <strong>ATAQUE!</strong>`);
+        renderAll();
+        return;
+      }
+
+      if (card.key === 'desafio') {
+        G.selectedCardId = cardUid;
+        G.pendingAction = { type: 'desafio', card };
+        updatePrompt('🏆 Escolha qualquer oponente para um <strong>Desafio de Heróis!</strong>');
+        renderAll();
+        return;
+      }
+
+      if (card.key === 'mao_leve') {
+        G.selectedCardId = cardUid;
+        G.pendingAction = { type: 'mao_leve', card };
+        updatePrompt('✋ Escolha um jogador a <strong>distância 1</strong> para pegar 1 carta.');
+        renderAll();
+        return;
+      }
+
+      if (card.key === 'vento') {
+        G.selectedCardId = cardUid;
+        G.pendingAction = { type: 'vento', card };
+        updatePrompt('💨 Escolha qualquer jogador para descartar 1 carta dele.');
+        renderAll();
+        return;
+      }
+
+      if (card.key === 'teia') {
+        G.selectedCardId = cardUid;
+        G.pendingAction = { type: 'teia', card };
+        updatePrompt('🕸️ Escolha um jogador (exceto o Guardião) para prender com <strong>Teia Pegajosa</strong>.');
+        renderAll();
+        return;
+      }
+
+      // Cartas sem alvo externo (uso imediato ou equipamento próprio)
+      G.selectedCardId = null;
+      G.pendingAction = null;
+      await playCardImmediate(me, card);
+    }
+
+    async function handleTargetPlayerClick(targetId) {
+      if (!G || !G.pendingAction) return;
+      const me = G.players[0];
+      const target = G.players.find(p => p.id === targetId);
+      if (!target || !target.alive || target.id === me.id) return;
+
+      const action = G.pendingAction;
+      if (!isValidTargetForPending(me, target, action)) return;
+
+      G.selectedCardId = null;
+      G.pendingAction = null;
+      renderAll();
+
+      if (action.type === 'attack') {
+        removeFromHand(me, action.card.uid);
+        discardCardObj(action.card);
+        me.attacksPlayed += 1;
+        await resolveAttack(me, target);
+      } else if (action.type === 'desafio') {
+        removeFromHand(me, action.card.uid);
+        discardCardObj(action.card);
+        await resolveDuel(me, target);
+      } else if (action.type === 'teia') {
+        removeFromHand(me, action.card.uid);
+        target.equips.push(action.card);
+        addLog(`🕸️ <strong>${me.name}</strong> jogou <strong>Teia Pegajosa</strong> em <strong>${target.name}</strong>!`, 'special');
+      } else if (action.type === 'mao_leve' || action.type === 'vento') {
+        await resolveStealOrDiscard(me, target, action.card, action.type === 'mao_leve');
+      }
+
+      if (!G.gameOver) {
+        updatePrompt('Sua vez! Jogue outra carta ou clique em "Passar Turno".');
+        renderAll();
+      }
+    }
+
+    function isValidTargetForPending(actor, target, action) {
+      if (!target.alive || target.id === actor.id) return false;
+      if (action.type === 'attack') return getDistance(actor, target) <= getPlayerRange(actor);
+      if (action.type === 'desafio') return true;
+      if (action.type === 'teia') return target.role !== 'guardiao' && !target.equips.some(e => e.key === 'teia');
+      if (action.type === 'mao_leve') return getDistance(actor, target) <= 1 && (target.hand.length > 0 || target.weapon || target.equips.length > 0);
+      if (action.type === 'vento') return target.hand.length > 0 || target.weapon || target.equips.length > 0;
+      return false;
+    }
+
+    async function playCardImmediate(player, card) {
+      removeFromHand(player, card.uid);
+
+      if (card.color === 'blue' && card.target === 'equip') {
+        if (card.range) {
+          if (player.weapon) discardCardObj(player.weapon);
+          player.weapon = card;
+          addLog(`⚔️ <strong>${player.name}</strong> equipou <strong>${card.name}</strong>!`, 'special');
+        } else {
+          player.equips.push(card);
+          addLog(`✨ <strong>${player.name}</strong> colocou <strong>${card.name}</strong> na mesa!`, 'special');
+        }
+        renderAll();
+        return;
+      }
+
+      discardCardObj(card);
+
+      if (card.key === 'pocao') {
+        if (getAlivePlayers().length <= 2) {
+          addLog(`🧪 <strong>${player.name}</strong> usou <strong>Poção de Cura</strong>, mas restam só 2 jogadores (sem efeito).`);
+        } else {
+          healPlayer(player, 1);
+          addLog(`🧪 <strong>${player.name}</strong> bebeu uma <strong>Poção de Cura</strong> e recuperou +1 ❤️!`, 'heal');
+        }
+      } else if (card.key === 'fonte') {
+        addLog(`⛲ <strong>${player.name}</strong> ativou a <strong>Fonte de Água Mágica</strong>! Todos recuperam +1 ❤️!`, 'heal');
+        getAlivePlayers().forEach(p => healPlayer(p, 1));
+      } else if (card.key === 'bau_madeira') {
+        addLog(`📦 <strong>${player.name}</strong> abriu um <strong>Baú de Madeira</strong> (+2 cartas)!`, 'special');
+        drawCards(player, 2, true);
+      } else if (card.key === 'bau_ferro') {
+        addLog(`🧰 <strong>${player.name}</strong> abriu um <strong>Baú de Ferro</strong> (+3 cartas)!`, 'special');
+        drawCards(player, 3, true);
+      } else if (card.key === 'tempestade') {
+        addLog(`⛈️ <strong>${player.name}</strong> invocou uma <strong>Tempestade de Raios</strong> contra todos!`, 'attack');
+        const others = getAlivePlayers().filter(p => p.id !== player.id);
+        for (const target of others) {
+          if (G.gameOver || !target.alive) continue;
+          await resolveAttack(player, target, true);
+        }
+      } else if (card.key === 'enxame') {
+        addLog(`🐝 <strong>${player.name}</strong> soltou um <strong>Enxame de Insetos!</strong> Todos precisam descartar 1 ATAQUE! ou perder 1 ❤️!`, 'attack');
+        const others = getAlivePlayers().filter(p => p.id !== player.id);
+        for (const target of others) {
+          if (G.gameOver || !target.alive) continue;
+          await resolveIndiansForTarget(player, target);
+        }
+      } else if (card.key === 'feira') {
+        await resolveGeneralStore(player);
+      }
+
+      renderAll();
+    }
+
+    async function handleHumanSkill() {
+      const me = G.players[0];
+      if (!me || me.hero.id !== 'fazendeira' || me.hand.length < 2 || me.hp >= me.maxHp) return;
+      const chosen = await promptDiscardCards(me, 2, '🌻 Poder de A Fazendeira: Escolha 2 cartas para descartar e recuperar +1 ❤️:');
+      if (chosen && chosen.length === 2) {
+        chosen.forEach(c => {
+          removeFromHand(me, c.uid);
+          discardCardObj(c);
+        });
+        healPlayer(me, 1);
+        addLog(`🌻 <strong>${me.name} (A Fazendeira)</strong> descartou 2 cartas e recuperou +1 ❤️!`, 'heal');
+        renderAll();
+      }
+    }
+
+    function healPlayer(player, amount) {
+      if (!player.alive) return;
+      player.hp = Math.min(player.maxHp, player.hp + amount);
+      triggerSeatAnim(player.id, 'heal-anim');
+    }
+
+    function triggerSeatAnim(playerId, cls) {
+      if (playerId === 0) return;
+      const el = document.querySelector(`.bot-seat[data-pid="${playerId}"]`);
+      if (el) {
+        el.classList.remove('hit-anim', 'heal-anim');
+        void el.offsetWidth;
+        el.classList.add(cls);
+      }
+    }
+
+    /* =====================================================================
+       8. RESOLUÇÃO DE ATAQUE, ESQUIVA, DUELO, ÍNDIOS, FEIRA E ROUBO
+       ===================================================================== */
+    function registerHostility(attacker, target) {
+      if (!attacker || !target || attacker.id === target.id) return;
+      G.players.forEach(bot => {
+        if (bot.isHuman || !bot.alive) return;
+        if (target.role === 'guardiao') {
+          bot.suspicion[attacker.id] = (bot.suspicion[attacker.id] || 0) + 3;
+        } else if ((bot.suspicion[target.id] || 0) >= 2) {
+          bot.suspicion[attacker.id] = (bot.suspicion[attacker.id] || 0) - 1;
+        }
+      });
+    }
+
+    async function resolveAttack(attacker, target, isArea = false) {
+      if (!isArea) registerHostility(attacker, target);
+      addLog(`⚔️ <strong>${attacker.name}</strong> disparou um <strong>ATAQUE!</strong> em <strong>${target.name}</strong>!`, 'attack');
+      renderAll();
+      await sleep(450);
+
+      const requiredDodges = attacker.hero.id === 'barbaro' ? 2 : 1;
+      let dodgesObtained = 0;
+
+      // 1. Checar Barreira de Luz (virtual da Defensora e/ou equipada)
+      const hasVirtualBarrel = target.hero.id === 'defensora';
+      const hasRealBarrel = target.equips.some(e => e.key === 'barreira');
+      const barrelChecks = (hasVirtualBarrel ? 1 : 0) + (hasRealBarrel ? 1 : 0);
+
+      for (let b = 0; b < barrelChecks && dodgesObtained < requiredDodges; b++) {
+        const luck = flipLuckCard(target, 'Barreira de Luz');
+        if (luck && luck.suit.includes('♥')) {
+          dodgesObtained++;
+          addLog(`✨ A <strong>Barreira de Luz</strong> de <strong>${target.name}</strong> brilhou com Copas (♥) e bloqueou 1 impacto!`, 'heal');
+        }
+      }
+
+      // 2. Se ainda precisa esquivar, pedir cartas ESQUIVA! (ou ATAQUE! se A Dançarina)
+      const needed = requiredDodges - dodgesObtained;
+      if (needed > 0) {
+        const dodgeCards = target.hand.filter(c => c.key === 'esquiva' || (target.hero.id === 'dancarina' && c.key === 'ataque'));
+        if (target.isHuman && dodgeCards.length > 0) {
+          const used = await promptHumanDodge(attacker, dodgeCards, needed);
+          used.forEach(c => {
+            removeFromHand(target, c.uid);
+            discardCardObj(c);
+            dodgesObtained++;
+          });
+          if (used.length > 0) {
+            addLog(`🛡️ <strong>Você</strong> usou ${used.length} carta(s) para desviar do ataque!`, 'heal');
+          }
+        } else if (!target.isHuman && dodgeCards.length >= needed) {
+          for (let d = 0; d < needed; d++) {
+            const c = dodgeCards[d];
+            removeFromHand(target, c.uid);
+            discardCardObj(c);
+            dodgesObtained++;
+          }
+          addLog(`🛡️ <strong>${target.name}</strong> desviou do ataque com <strong>ESQUIVA!</strong>`, 'heal');
+        }
+      }
+
+      if (dodgesObtained >= requiredDodges) {
+        addLog(`💨 O ataque contra <strong>${target.name}</strong> foi totalmente evitado!`);
+      } else {
+        await applyDamage(target, 1, attacker);
+      }
+      renderAll();
+    }
+
+    async function resolveIndiansForTarget(attacker, target) {
+      const bangCards = target.hand.filter(c => c.key === 'ataque' || (target.hero.id === 'dancarina' && c.key === 'esquiva'));
+      if (target.isHuman) {
+        if (bangCards.length > 0) {
+          const useBang = await askYesNo(
+            '🐝 Enxame de Insetos!',
+            `<strong>${attacker.name}</strong> soltou um Enxame! Deseja descartar <strong>1 carta ATAQUE!</strong> para espantá-los ou perder <strong>1 ❤️</strong>?`,
+            'Descartar ATAQUE!',
+            'Perder 1 ❤️'
+          );
+          if (useBang) {
+            removeFromHand(target, bangCards[0].uid);
+            discardCardObj(bangCards[0]);
+            addLog(`⚔️ <strong>Você</strong> espantou o Enxame descartando <strong>${bangCards[0].name}</strong>!`);
+            return;
+          }
+        }
+        await applyDamage(target, 1, attacker);
+      } else {
+        if (bangCards.length > 0) {
+          removeFromHand(target, bangCards[0].uid);
+          discardCardObj(bangCards[0]);
+          addLog(`⚔️ <strong>${target.name}</strong> espantou o Enxame descartando <strong>${bangCards[0].name}</strong>!`);
+        } else {
+          await applyDamage(target, 1, attacker);
+        }
+      }
+    }
+
+    async function resolveDuel(challenger, target) {
+      registerHostility(challenger, target);
+      addLog(`🏆 <strong>${challenger.name}</strong> desafiou <strong>${target.name}</strong> para um <strong>Desafio de Heróis!</strong>`, 'attack');
+      let turnToRespond = target;
+      let other = challenger;
+
+      while (true) {
+        const bangCards = turnToRespond.hand.filter(c => c.key === 'ataque' || (turnToRespond.hero.id === 'dancarina' && c.key === 'esquiva'));
+        let responded = false;
+
+        if (turnToRespond.isHuman) {
+          if (bangCards.length > 0) {
+            responded = await askYesNo(
+              '🏆 Desafio de Heróis!',
+              `É sua vez no desafio contra <strong>${other.name}</strong>! Deseja descartar <strong>1 carta ATAQUE!</strong> para continuar?`,
+              'Responder com ATAQUE!',
+              'Desistir (-1 ❤️)'
+            );
+            if (responded) {
+              removeFromHand(turnToRespond, bangCards[0].uid);
+              discardCardObj(bangCards[0]);
+              addLog(`⚔️ <strong>Você</strong> rebateu no Desafio com <strong>${bangCards[0].name}</strong>!`);
+            }
+          }
+        } else {
+          if (bangCards.length > 0) {
+            removeFromHand(turnToRespond, bangCards[0].uid);
+            discardCardObj(bangCards[0]);
+            addLog(`⚔️ <strong>${turnToRespond.name}</strong> rebateu no Desafio com <strong>${bangCards[0].name}</strong>!`);
+            responded = true;
+          }
+        }
+
+        if (!responded) {
+          addLog(`💥 <strong>${turnToRespond.name}</strong> ficou sem cartas de ataque e perdeu o Desafio!`, 'attack');
+          await applyDamage(turnToRespond, 1, other);
+          break;
+        }
+
+        [turnToRespond, other] = [other, turnToRespond];
+        await sleep(350);
+      }
+    }
+
+    async function resolveGeneralStore(starter) {
+      const alive = getAlivePlayers();
+      const revealed = [];
+      for (let i = 0; i < alive.length; i++) {
+        const c = drawOneFromDeck();
+        if (c) revealed.push(c);
+      }
+      addLog(`🎪 <strong>${starter.name}</strong> abriu a <strong>Feira de Vila Velha</strong> com ${revealed.length} cartas!`, 'special');
+
+      const startIdx = alive.findIndex(p => p.id === starter.id);
+      for (let step = 0; step < alive.length && revealed.length > 0; step++) {
+        const picker = alive[(startIdx + step) % alive.length];
+        if (picker.isHuman) {
+          const picked = await promptGeneralStorePick(revealed);
+          const idx = revealed.findIndex(c => c.uid === picked.uid);
+          if (idx !== -1) revealed.splice(idx, 1);
+          picker.hand.push(picked);
+          addLog(`🎁 <strong>Você</strong> escolheu <strong>${picked.name}</strong> na Feira!`);
+        } else {
+          // Bot prioriza Poção se ferido, depois Azul/Ataque
+          revealed.sort((a, b) => scoreCardForBot(picker, b) - scoreCardForBot(picker, a));
+          const picked = revealed.shift();
+          picker.hand.push(picked);
+          addLog(`🎁 <strong>${picker.name}</strong> escolheu <strong>${picked.name}</strong> na Feira.`);
+          await sleep(350);
+        }
+        renderAll();
+      }
+      revealed.forEach(discardCardObj);
+    }
+
+    async function resolveStealOrDiscard(actor, target, actionCard, isSteal) {
+      // Monta lista de opções visíveis + carta aleatória da mão
+      const options = [];
+      if (target.hand.length > 0) {
+        options.push({ label: `🃏 Carta Aleatória da Mão (${target.hand.length} na mão)`, zone: 'hand' });
+      }
+      if (target.weapon) {
+        options.push({ label: `⚔️ Arma: ${target.weapon.name}`, zone: 'weapon', card: target.weapon });
+      }
+      target.equips.forEach(eq => {
+        options.push({ label: `✨ Mesa: ${eq.name}`, zone: 'equip', card: eq });
+      });
+
+      if (options.length === 0) return;
+
+      let chosenOpt = options[0];
+      if (actor.isHuman) {
+        chosenOpt = await promptChooseZoneOption(
+          isSteal ? `✋ Pegar Carta de ${target.name}` : `💨 Descartar Carta de ${target.name}`,
+          'Escolha de onde deseja tirar a carta:',
+          options
+        );
+      } else {
+        // Bot prioriza tirar Teia de aliado ou tirar arma/barreira de inimigo
+        const teiaOpt = options.find(o => o.card && o.card.key === 'teia');
+        const equipOpt = options.find(o => o.zone === 'weapon' || o.zone === 'equip');
+        chosenOpt = teiaOpt || equipOpt || options[0];
+      }
+
+      removeFromHand(actor, actionCard.uid);
+      discardCardObj(actionCard);
+
+      let takenCard = null;
+      if (chosenOpt.zone === 'hand') {
+        const rIdx = Math.floor(Math.random() * target.hand.length);
+        takenCard = target.hand.splice(rIdx, 1)[0];
+        checkSuzyLafayette(target);
+      } else if (chosenOpt.zone === 'weapon') {
+        takenCard = target.weapon;
+        target.weapon = null;
+      } else if (chosenOpt.zone === 'equip') {
+        const eIdx = target.equips.findIndex(e => e.uid === chosenOpt.card.uid);
+        if (eIdx !== -1) takenCard = target.equips.splice(eIdx, 1)[0];
+      }
+
+      if (takenCard) {
+        if (isSteal) {
+          actor.hand.push(takenCard);
+          addLog(`✋ <strong>${actor.name}</strong> pegou <strong>${chosenOpt.zone === 'hand' ? '1 carta da mão' : takenCard.name}</strong> de <strong>${target.name}</strong>!`, 'special');
+        } else {
+          discardCardObj(takenCard);
+          addLog(`💨 <strong>${actor.name}</strong> fez <strong>${target.name}</strong> descartar <strong>${takenCard.name}</strong>!`, 'special');
+        }
+      }
+    }
+
+    /* =====================================================================
+       9. DANO, POÇÃO DE EMERGÊNCIA, DESMAIO E CONDIÇÕES DE VITÓRIA
+       ===================================================================== */
+    async function applyDamage(target, amount, sourcePlayer) {
+      target.hp -= amount;
+      triggerSeatAnim(target.id, 'hit-anim');
+      addLog(`💔 <strong>${target.name}</strong> perdeu ${amount} ❤️ (restam ${Math.max(0, target.hp)} ❤️).`, 'attack');
+      renderAll();
+
+      // Se chegou a 0 ou menos, permite Poção de Cura imediata (se houver > 2 jogadores)
+      if (target.hp <= 0 && getAlivePlayers().length > 2) {
+        while (target.hp <= 0) {
+          const beerIdx = target.hand.findIndex(c => c.key === 'pocao');
+          if (beerIdx === -1) break;
+
+          if (target.isHuman) {
+            const save = await askYesNo(
+              '🧪 Último Coração!',
+              'Seus Corações acabaram! Deseja beber uma <strong>Poção de Cura</strong> agora para continuar acordado?',
+              'Usar Poção de Cura (+1 ❤️)',
+              'Desmaiar de Cansaço'
+            );
+            if (!save) break;
+          }
+          const beerCard = removeFromHand(target, target.hand[beerIdx].uid);
+          discardCardObj(beerCard);
+          target.hp += 1;
+          addLog(`🧪 <strong>${target.name}</strong> usou uma <strong>Poção de Cura</strong> no último segundo e continuou de pé!`, 'heal');
+          renderAll();
+        }
+      }
+
+      if (target.hp <= 0) {
+        await handlePlayerFaint(target, sourcePlayer);
+        return;
+      }
+
+      // Habilidades reativas ao perder vida (O Guerreiro e A Ninja)
+      for (let i = 0; i < amount; i++) {
+        if (target.hero.id === 'guerreiro') {
+          drawCards(target, 1, true);
+          addLog(`🛡️ <strong>${target.name} (O Guerreiro)</strong> comprou +1 carta pelo dano sofrido!`, 'special');
+        }
+        if (target.hero.id === 'ninja' && sourcePlayer && sourcePlayer.id !== target.id && sourcePlayer.hand.length > 0) {
+          const rIdx = Math.floor(Math.random() * sourcePlayer.hand.length);
+          const [stolen] = sourcePlayer.hand.splice(rIdx, 1);
+          checkSuzyLafayette(sourcePlayer);
+          target.hand.push(stolen);
+          addLog(`🥷 <strong>${target.name} (A Ninja)</strong> pegou 1 carta da mão de <strong>${sourcePlayer.name}</strong>!`, 'special');
+        }
+      }
+      renderAll();
+    }
+
+    async function handlePlayerFaint(target, sourcePlayer) {
+      target.hp = 0;
+      target.alive = false;
+      target.revealed = true;
+      addLog(`😴 <strong>${target.name}</strong> desmaiou de cansaço! Seu papel secreto era: <strong>${ROLE_META[target.role].label}</strong>!`, 'turn');
+
+      // O Mago (Vulture Sam) recolhe todas as cartas do jogador que desmaiou
+      const mago = getAlivePlayers().find(p => p.hero.id === 'mago' && p.id !== target.id);
+      const allCards = [...target.hand, ...target.equips, ...(target.weapon ? [target.weapon] : [])];
+      target.hand = [];
+      target.equips = [];
+      target.weapon = null;
+
+      if (mago && allCards.length > 0) {
+        mago.hand.push(...allCards);
+        addLog(`🧙 <strong>${mago.name} (O Mago)</strong> recolheu todas as ${allCards.length} cartas deixadas por <strong>${target.name}</strong>!`, 'special');
+      } else {
+        allCards.forEach(discardCardObj);
+      }
+
+      // Verifica fim de jogo antes de recompensas
+      if (checkVictoryConditions()) return;
+
+      // Recompensa por derrubar Bagunceiro (+3 cartas)
+      if (target.role === 'bagunceiro' && sourcePlayer && sourcePlayer.alive) {
+        addLog(`🎁 Recompensa! <strong>${sourcePlayer.name}</strong> derrubou um Bagunceiro e comprou <strong>+3 cartas</strong>!`, 'heal');
+        drawCards(sourcePlayer, 3, true);
+      }
+
+      // Penalidade se Guardião derrubar Ajudante
+      if (target.role === 'ajudante' && sourcePlayer && sourcePlayer.role === 'guardiao' && sourcePlayer.alive) {
+        addLog(`😱 Ops! O <strong>Guardião (${sourcePlayer.name})</strong> derrubou um Ajudante e descartou toda a sua mão!`, 'attack');
+        sourcePlayer.hand.forEach(discardCardObj);
+        sourcePlayer.hand = [];
+      }
+
+      renderAll();
+    }
+
+    function checkVictoryConditions() {
+      const guardiao = G.players.find(p => p.role === 'guardiao');
+      const alive = getAlivePlayers();
+      const bagunceirosAlive = alive.filter(p => p.role === 'bagunceiro').length;
+      const espioesAlive = alive.filter(p => p.role === 'espiao').length;
+
+      // Caso A: Guardião desmaiou
+      if (!guardiao.alive) {
+        if (alive.length === 1 && alive[0].role === 'espiao') {
+          triggerGameOver(
+            '🕵️ Vitória do Espião Solitário!',
+            `${alive[0].name} manipulou todos e foi o último herói acordado em Vila Velha!`,
+            p => p.role === 'espiao'
+          );
+        } else {
+          triggerGameOver(
+            '⚡ Vitória dos Bagunceiros da Nuvem!',
+            'O Guardião da Vila tirou um belo cochilo e a bagunça tomou conta de Vila Velha!',
+            p => p.role === 'bagunceiro'
+          );
+        }
+        return true;
+      }
+
+      // Caso B: Todos os Bagunceiros e o Espião desmaiaram
+      if (bagunceirosAlive === 0 && espioesAlive === 0) {
+        triggerGameOver(
+          '👑 Vitória do Guardião da Vila e Ajudantes!',
+          'A paz voltou à Terra da Chuva Miúda e todos os bagunceiros foram derrotados!',
+          p => p.role === 'guardiao' || p.role === 'ajudante'
+        );
+        return true;
+      }
+
+      return false;
+    }
+
+    function triggerGameOver(title, subtitle, isWinnerFn) {
+      G.gameOver = true;
+      G.phase = 'gameover';
+      G.players.forEach(p => p.revealed = true);
+      renderAll();
+
+      document.getElementById('winnerTitle').textContent = title;
+      document.getElementById('winnerSubtitle').textContent = subtitle;
+
+      const tbody = document.getElementById('revealTableBody');
+      tbody.innerHTML = G.players.map(p => {
+        const won = isWinnerFn(p);
+        return `
+          <tr style="${won ? 'background:#fff9db;font-weight:700;' : ''}">
+            <td>${p.name} ${won ? '🏆' : ''}</td>
+            <td>${p.hero.name}</td>
+            <td><span class="role-chip ${ROLE_META[p.role].css}">${ROLE_META[p.role].label}</span></td>
+            <td>${p.alive ? '😊 Acordado' : '😴 Desmaiado'}</td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('gameOverModal').classList.add('active');
+    }
+
+    /* =====================================================================
+       10. FASE 3 (DESCARTAR EXCEDENTES) E INTELIGÊNCIA ARTIFICIAL DOS BOTS
+       ===================================================================== */
+    async function handleHumanEndTurn() {
+      const me = G.players[0];
+      if (!G || G.phase !== 'action' || G.players[G.turnIndex].id !== 0) return;
+      G.selectedCardId = null;
+      G.pendingAction = null;
+      await startDiscardPhase(me);
+    }
+
+    async function startDiscardPhase(player) {
+      if (G.gameOver) return;
+      if (player.hand.length <= player.hp) {
+        advanceToNextPlayer();
+        return;
+      }
+
+      if (player.isHuman) {
+        G.phase = 'discard';
+        updatePrompt(`⚠️ Você tem ${player.hand.length} cartas e ${player.hp} ❤️. Clique em ${player.hand.length - player.hp} carta(s) para descartar.`);
+        renderAll();
+      } else {
+        while (player.hand.length > player.hp) {
+          player.hand.sort((a, b) => scoreCardForBot(player, a) - scoreCardForBot(player, b));
+          const dropped = player.hand.shift();
+          discardCardObj(dropped);
+          addLog(`🗑️ <strong>${player.name}</strong> descartou <strong>${dropped.name}</strong> no fim do turno.`);
+        }
+        renderAll();
+        await sleep(450);
+        advanceToNextPlayer();
+      }
+    }
+
+    function advanceToNextPlayer() {
+      if (G.gameOver) return;
+      G.turnIndex = nextAliveTurnIndex(G.turnIndex);
+      beginTurn();
+    }
+
+    function scoreCardForBot(bot, card) {
+      if (card.key === 'pocao') return bot.hp < bot.maxHp ? 95 : 40;
+      if (card.key === 'esquiva') return 80;
+      if (card.key === 'ataque') return 75;
+      if (card.color === 'blue') return 70;
+      if (card.key === 'bau_ferro' || card.key === 'bau_madeira') return 90;
+      return 60;
+    }
+
+    function chooseBotTarget(bot, candidates) {
+      if (candidates.length === 0) return null;
+      const sheriff = G.players.find(p => p.role === 'guardiao');
+
+      if (bot.role === 'bagunceiro') {
+        if (sheriff && candidates.some(c => c.id === sheriff.id)) return sheriff;
+        // Ataca outros suspeitos de serem ajudantes
+        candidates.sort((a, b) => (bot.suspicion[a.id] || 0) - (bot.suspicion[b.id] || 0));
+        return candidates[0];
+      }
+
+      if (bot.role === 'guardiao' || bot.role === 'ajudante') {
+        const nonSheriff = candidates.filter(c => c.role !== 'guardiao');
+        if (nonSheriff.length === 0) return null;
+        nonSheriff.sort((a, b) => (bot.suspicion[b.id] || 0) - (bot.suspicion[a.id] || 0));
+        return nonSheriff[0];
+      }
+
+      // Espião Solitário: evita derrubar o Guardião cedo se houver Bagunceiros vivos
+      const bagunceirosCount = getAlivePlayers().filter(p => p.role === 'bagunceiro').length;
+      const pool = (bagunceirosCount > 0 && sheriff)
+        ? candidates.filter(c => c.id !== sheriff.id)
+        : candidates;
+      const finalPool = pool.length > 0 ? pool : candidates;
+      return finalPool[Math.floor(Math.random() * finalPool.length)];
+    }
+
+    async function runBotTurn(bot) {
+      await sleep(650);
+      if (G.gameOver || !bot.alive) return;
+
+      // 1. Usar cartas de compra de cartas (Baús) e Cura/Fonte
+      for (const key of ['bau_ferro', 'bau_madeira', 'feira']) {
+        const c = bot.hand.find(x => x.key === key);
+        if (c) {
+          await playCardImmediate(bot, c);
+          await sleep(500);
+          if (G.gameOver) return;
+        }
+      }
+
+      // 2. Equipar cartas azuis benéficas
+      const blueCards = bot.hand.filter(c => c.color === 'blue' && c.target === 'equip');
+      for (const bc of blueCards) {
+        if (!bc.range && bot.equips.some(e => e.key === bc.key)) continue;
+        if (bc.range && bot.weapon && bot.weapon.range >= bc.range) continue;
+        await playCardImmediate(bot, bc);
+        await sleep(450);
+      }
+
+      // 3. Curar se estiver ferido
+      while (bot.hp < bot.maxHp) {
+        const healCard = bot.hand.find(c => (c.key === 'pocao' && getAlivePlayers().length > 2) || c.key === 'fonte');
+        if (!healCard) break;
+        await playCardImmediate(bot, healCard);
+        await sleep(450);
+      }
+
+      // 4. Prender inimigo com Teia Pegajosa
+      const teia = bot.hand.find(c => c.key === 'teia');
+      if (teia) {
+        const valid = getAlivePlayers().filter(o => o.id !== bot.id && o.role !== 'guardiao' && !o.equips.some(e => e.key === 'teia'));
+        const t = chooseBotTarget(bot, valid);
+        if (t) {
+          removeFromHand(bot, teia.uid);
+          t.equips.push(teia);
+          addLog(`🕸️ <strong>${bot.name}</strong> prendeu <strong>${t.name}</strong> com <strong>Teia Pegajosa</strong>!`, 'special');
+          renderAll();
+          await sleep(500);
+        }
+      }
+
+      // 5. Usar Mão Leve / Vento Forte
+      for (const key of ['mao_leve', 'vento']) {
+        const ctrl = bot.hand.find(c => c.key === key);
+        if (!ctrl) continue;
+        const maxDist = key === 'mao_leve' ? 1 : 99;
+        const valid = getAlivePlayers().filter(o => o.id !== bot.id && getDistance(bot, o) <= maxDist && (o.hand.length > 0 || o.weapon || o.equips.length > 0));
+        const t = chooseBotTarget(bot, valid);
+        if (t) {
+          await resolveStealOrDiscard(bot, t, ctrl, key === 'mao_leve');
+          renderAll();
+          await sleep(500);
+        }
+      }
+
+      // 6. Cartas em área (Tempestade / Enxame)
+      for (const key of ['tempestade', 'enxame']) {
+        const aoe = bot.hand.find(c => c.key === key);
+        if (aoe) {
+          await playCardImmediate(bot, aoe);
+          await sleep(500);
+          if (G.gameOver) return;
+        }
+      }
+
+      // 7. Atacar dentro do alcance
+      while (canPlayAttack(bot)) {
+        const atkCard = bot.hand.find(c => c.key === 'ataque' || (bot.hero.id === 'dancarina' && c.key === 'esquiva'));
+        if (!atkCard) break;
+        const validTargets = getAlivePlayers().filter(o => o.id !== bot.id && getDistance(bot, o) <= getPlayerRange(bot));
+        const target = chooseBotTarget(bot, validTargets);
+        if (!target) break;
+
+        removeFromHand(bot, atkCard.uid);
+        discardCardObj(atkCard);
+        bot.attacksPlayed += 1;
+        await resolveAttack(bot, target);
+        await sleep(550);
+        if (G.gameOver) return;
+      }
+
+      // 8. Desafio de Heróis se tiver sobrando cartas de ataque
+      const duel = bot.hand.find(c => c.key === 'desafio');
+      if (duel && bot.hand.filter(c => c.key === 'ataque').length >= 1) {
+        const valid = getAlivePlayers().filter(o => o.id !== bot.id);
+        const target = chooseBotTarget(bot, valid);
+        if (target) {
+          removeFromHand(bot, duel.uid);
+          discardCardObj(duel);
+          await resolveDuel(bot, target);
+          await sleep(500);
+          if (G.gameOver) return;
+        }
+      }
+
+      await startDiscardPhase(bot);
+    }
+
+    /* =====================================================================
+       11. MODAIS DE INTERAÇÃO HUMANA (PROMISES)
+       ===================================================================== */
+    function openModal(title, textHTML, cardsHTML = '', buttons = []) {
+      return new Promise(resolve => {
+        const modal = document.getElementById('interactionModal');
+        document.getElementById('modalTitle').textContent = title;
+        document.getElementById('modalText').innerHTML = textHTML;
+        document.getElementById('modalCardsGrid').innerHTML = cardsHTML;
+
+        const actionsEl = document.getElementById('modalActions');
+        actionsEl.innerHTML = '';
+        buttons.forEach(btnCfg => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = btnCfg.className || 'btn-start';
+          b.innerHTML = btnCfg.label;
+          b.onclick = () => {
+            modal.classList.remove('active');
+            resolve(btnCfg.value);
+          };
+          actionsEl.appendChild(b);
+        });
+
+        modal.classList.add('active');
+      });
+    }
+
+    function askYesNo(title, textHTML, yesLabel, noLabel) {
+      return openModal(title, textHTML, '', [
+        { label: yesLabel, value: true, className: 'btn-start' },
+        { label: noLabel, value: false, className: 'btn-rules-lobby' }
+      ]);
+    }
+
+    function promptHumanDodge(attacker, dodgeCards, needed) {
+      return new Promise(resolve => {
+        const modal = document.getElementById('interactionModal');
+        document.getElementById('modalTitle').textContent = '🛡️ Você foi Alvo de um ATAQUE!';
+        document.getElementById('modalText').innerHTML = `<strong>${attacker.name}</strong> atacou você! Selecione <strong>${needed}</strong> carta(s) para desviar ou aceite perder 1 ❤️.`;
+
+        const selected = new Set();
+        const grid = document.getElementById('modalCardsGrid');
+        const actions = document.getElementById('modalActions');
+
+        function renderModalState() {
+          grid.innerHTML = dodgeCards.map(c => `
+            <div class="play-card ${c.color}-card playable ${selected.has(c.uid) ? 'selected' : ''}" data-uid="${c.uid}">
+              <div class="card-top-bar">
+                <span class="card-type-pill">${c.type}</span>
+                <span class="card-suit ${isRedSuit(c.suit) ? 'suit-red' : 'suit-black'}">${c.suit}</span>
+              </div>
+              <div class="card-svg-box">${ICONS[c.icon]}</div>
+              <div class="card-title">${c.name}</div>
+            </div>
+          `).join('');
+
+          grid.querySelectorAll('.play-card').forEach(el => {
+            el.onclick = () => {
+              const uid = el.dataset.uid;
+              if (selected.has(uid)) selected.delete(uid);
+              else if (selected.size < needed) selected.add(uid);
+              renderModalState();
+            };
+          });
+
+          actions.innerHTML = '';
+          if (selected.size === needed) {
+            const btnUse = document.createElement('button');
+            btnUse.className = 'btn-start';
+            btnUse.textContent = `🛡️ Usar ${needed} Carta(s)`;
+            btnUse.onclick = () => {
+              modal.classList.remove('active');
+              resolve(dodgeCards.filter(c => selected.has(c.uid)));
+            };
+            actions.appendChild(btnUse);
+          }
+
+          const btnTake = document.createElement('button');
+          btnTake.className = 'btn-rules-lobby';
+          btnTake.textContent = '💔 Não Esquivar (-1 ❤️)';
+          btnTake.onclick = () => {
+            modal.classList.remove('active');
+            resolve([]);
+          };
+          actions.appendChild(btnTake);
+        }
+
+        renderModalState();
+        modal.classList.add('active');
+      });
+    }
+
+    function promptGeneralStorePick(revealedCards) {
+      return new Promise(resolve => {
+        const modal = document.getElementById('interactionModal');
+        document.getElementById('modalTitle').textContent = '🎪 Feira de Vila Velha';
+        document.getElementById('modalText').innerHTML = 'Clique na carta que deseja levar para a sua mão:';
+        document.getElementById('modalActions').innerHTML = '';
+
+        const grid = document.getElementById('modalCardsGrid');
+        grid.innerHTML = revealedCards.map(c => renderSmallCardHTML(c, true)).join('');
+        grid.querySelectorAll('.play-card').forEach(el => {
+          el.onclick = () => {
+            const picked = revealedCards.find(c => c.uid === el.dataset.uid);
+            modal.classList.remove('active');
+            resolve(picked);
+          };
+        });
+        modal.classList.add('active');
+      });
+    }
+
+    function promptKitCarlson(player, top3) {
+      return new Promise(resolve => {
+        const modal = document.getElementById('interactionModal');
+        document.getElementById('modalTitle').textContent = '🧭 Poder de A Exploradora';
+        document.getElementById('modalText').innerHTML = 'Olhe as 3 cartas do topo do monte e clique na <strong>1 carta que deseja devolver</strong> ao topo:';
+        document.getElementById('modalActions').innerHTML = '';
+
+        const grid = document.getElementById('modalCardsGrid');
+        grid.innerHTML = top3.map(c => renderSmallCardHTML(c, true)).join('');
+        grid.querySelectorAll('.play-card').forEach(el => {
+          el.onclick = () => {
+            const returnUid = el.dataset.uid;
+            top3.forEach(c => {
+              if (c.uid === returnUid) G.deck.push(c);
+              else player.hand.push(c);
+            });
+            addLog(`🧭 <strong>${player.name} (A Exploradora)</strong> escolheu 2 cartas e devolveu 1 ao topo.`, 'special');
+            modal.classList.remove('active');
+            resolve();
+          };
+        });
+        modal.classList.add('active');
+      });
+    }
+
+    function promptDiscardCards(player, count, text) {
+      return new Promise(resolve => {
+        const modal = document.getElementById('interactionModal');
+        document.getElementById('modalTitle').textContent = 'Escolha as Cartas';
+        document.getElementById('modalText').innerHTML = text;
+        const selected = new Set();
+        const grid = document.getElementById('modalCardsGrid');
+        const actions = document.getElementById('modalActions');
+
+        function update() {
+          grid.innerHTML = player.hand.map(c => renderSmallCardHTML(c, true, selected.has(c.uid))).join('');
+          grid.querySelectorAll('.play-card').forEach(el => {
+            el.onclick = () => {
+              const uid = el.dataset.uid;
+              if (selected.has(uid)) selected.delete(uid);
+              else if (selected.size < count) selected.add(uid);
+              update();
+            };
+          });
+          actions.innerHTML = '';
+          if (selected.size === count) {
+            const ok = document.createElement('button');
+            ok.className = 'btn-start';
+            ok.textContent = 'Confirmar Escolha';
+            ok.onclick = () => {
+              modal.classList.remove('active');
+              resolve(player.hand.filter(c => selected.has(c.uid)));
+            };
+            actions.appendChild(ok);
+          }
+          const cancel = document.createElement('button');
+          cancel.className = 'btn-rules-lobby';
+          cancel.textContent = 'Cancelar';
+          cancel.onclick = () => {
+            modal.classList.remove('active');
+            resolve(null);
+          };
+          actions.appendChild(cancel);
+        }
+        update();
+        modal.classList.add('active');
+      });
+    }
+
+    function promptSelectPlayer(title, candidates) {
+      return openModal(
+        title,
+        'Escolha um jogador:',
+        '',
+        candidates.map(p => ({ label: `${p.name} (${p.hand.length} cartas)`, value: p, className: 'btn-start' }))
+      );
+    }
+
+    function promptChooseZoneOption(title, text, options) {
+      return openModal(
+        title,
+        text,
+        '',
+        options.map(opt => ({ label: opt.label, value: opt, className: 'btn-start' }))
+      );
+    }
+
+    /* =====================================================================
+       12. RENDERIZAÇÃO DA MESA VIRTUAL E CONTROLES DE INTERFACE
+       ===================================================================== */
+    function isRedSuit(suit) {
+      return suit.includes('♥') || suit.includes('♦');
+    }
+
+    function renderSmallCardHTML(card, clickable = false, isSelected = false, extraClass = '') {
+      return `
+        <div class="play-card ${card.color}-card ${clickable ? 'playable' : ''} ${isSelected ? 'selected' : ''} ${extraClass}" data-uid="${card.uid}">
+          <div class="card-top-bar">
+            <span class="card-type-pill">${card.type}</span>
+            <span class="card-suit ${isRedSuit(card.suit) ? 'suit-red' : 'suit-black'}">${card.suit}</span>
+          </div>
+          <div class="card-svg-box">${ICONS[card.icon]}</div>
+          <div class="card-title">${card.name}</div>
+          <div class="card-desc">${card.desc}</div>
+        </div>
+      `;
+    }
+
+    function renderAll() {
+      if (!G) return;
+      const me = G.players[0];
+      const activePlayer = G.players[G.turnIndex];
+
+      // 1. Renderizar Oponentes (Bots)
+      const oppRow = document.getElementById('opponentsRow');
+      oppRow.innerHTML = G.players.slice(1).map(bot => {
+        const dist = getDistance(me, bot);
+        const isCurrent = activePlayer.id === bot.id && bot.alive;
+        const isTarget = G.pendingAction && isValidTargetForPending(me, bot, G.pendingAction);
+        const roleInfo = bot.revealed ? ROLE_META[bot.role] : { label: '❓ Papel Secreto', css: 'role-oculto' };
+
+        const heartsStr = bot.alive
+          ? '❤️'.repeat(bot.hp) + '🤍'.repeat(Math.max(0, bot.maxHp - bot.hp))
+          : '😴 Desmaiado';
+
+        const weaponHTML = bot.weapon
+          ? `<span class="equip-tag" title="${bot.weapon.desc}">⚔️ ${bot.weapon.name}</span>`
+          : `<span class="equip-tag base-weapon">🗡️ Espada Madeira (1)</span>`;
+
+        const equipsHTML = bot.equips.map(eq => {
+          const isHazard = eq.key === 'teia' || eq.key === 'nuvem';
+          return `<span class="equip-tag ${isHazard ? 'hazard' : ''}" title="${eq.desc}">${eq.name}</span>`;
+        }).join('');
+
+        return `
+          <div class="bot-seat ${isCurrent ? 'current-turn' : ''} ${!bot.alive ? 'fainted' : ''} ${isTarget ? 'valid-target' : ''}" data-pid="${bot.id}">
+            <div class="seat-top">
+              <span class="role-chip ${roleInfo.css}">${roleInfo.label}</span>
+              ${bot.alive ? `<span class="distance-badge" title="Distância até você">📏 Dist: ${dist}</span>` : ''}
+            </div>
+            <div class="seat-identity">
+              <div class="avatar-circle">${ICONS[bot.hero.icon]}</div>
+              <div class="seat-names">
+                <div class="seat-player-name">${bot.name}</div>
+                <div class="seat-hero-name" title="${bot.hero.desc}">${bot.hero.name}</div>
+              </div>
+            </div>
+            <div class="seat-stats">
+              <span class="hearts-display">${heartsStr}</span>
+              ${bot.alive ? `<span class="hand-count">🃏 ${bot.hand.length}</span>` : ''}
+            </div>
+            ${bot.alive ? `<div class="table-equipment">${weaponHTML}${equipsHTML}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      oppRow.querySelectorAll('.bot-seat.valid-target').forEach(el => {
+        el.onclick = () => handleTargetPlayerClick(Number(el.dataset.pid));
+      });
+
+      // 2. Centro da Mesa (Monte e Descarte)
+      document.getElementById('drawCount').textContent = G.deck.length;
+      const discardBox = document.getElementById('discardPileBox');
+      if (G.discard.length === 0) {
+        discardBox.className = 'pile-box discard-pile empty';
+        discardBox.innerHTML = '<span style="font-size:0.78rem;">Descarte Vazio</span>';
+      } else {
+        const top = G.discard[G.discard.length - 1];
+        discardBox.className = 'pile-box discard-pile';
+        discardBox.innerHTML = `
+          <span style="font-size:0.65rem;font-weight:700;color:#7a5230;">ÚLTIMA CARTA</span>
+          <div style="width:44px;height:44px;margin:2px 0;">${ICONS[top.icon]}</div>
+          <strong style="font-size:0.78rem;line-height:1.1;">${top.name}</strong>
+          <span style="font-family:'VT323',monospace;font-size:1rem;">${top.suit}</span>
+        `;
+      }
+
+      document.getElementById('turnIndicator').textContent = G.gameOver
+        ? '🏁 Partida Encerrada!'
+        : `Turno de: ${activePlayer.name} (${activePlayer.hero.name})`;
+
+      // 3. Zona do Jogador Humano
+      const humanZone = document.getElementById('humanZone');
+      humanZone.classList.toggle('current-turn', activePlayer.id === 0 && me.alive && !G.gameOver);
+
+      document.getElementById('humanAvatar').innerHTML = ICONS[me.hero.icon];
+      document.getElementById('humanName').textContent = `Você — ${me.hero.name}`;
+
+      const myRole = ROLE_META[me.role];
+      const badge = document.getElementById('humanRoleBadge');
+      badge.textContent = myRole.label;
+      badge.className = `role-chip ${myRole.css}`;
+      badge.title = myRole.goal;
+
+      document.getElementById('humanHearts').textContent = me.alive
+        ? '❤️'.repeat(me.hp) + '🤍'.repeat(Math.max(0, me.maxHp - me.hp))
+        : '😴 Desmaiado';
+
+      document.getElementById('humanPowerText').innerHTML = `<strong>Poder (${me.hero.name}):</strong> ${me.hero.desc} • <em>${myRole.goal}</em>`;
+
+      const myWeapon = me.weapon
+        ? `<span class="equip-tag" title="${me.weapon.desc}">⚔️ ${me.weapon.name}</span>`
+        : `<span class="equip-tag base-weapon">🗡️ Espada de Madeira (Alcance 1)</span>`;
+      const myEquips = me.equips.map(eq => {
+        const isHazard = eq.key === 'teia' || eq.key === 'nuvem';
+        return `<span class="equip-tag ${isHazard ? 'hazard' : ''}" title="${eq.desc}">${eq.name}</span>`;
+      }).join('');
+      document.getElementById('humanEquipment').innerHTML = myWeapon + myEquips;
+
+      // Botões de Controle do Humano
+      const isMyAction = G.phase === 'action' && activePlayer.id === 0 && me.alive && !G.gameOver;
+      document.getElementById('btnEndTurn').disabled = !isMyAction;
+      document.getElementById('btnCancelTarget').style.display = G.pendingAction ? 'inline-flex' : 'none';
+
+      const btnSkill = document.getElementById('btnUseSkill');
+      if (me.hero.id === 'fazendeira' && isMyAction && me.hand.length >= 2 && me.hp < me.maxHp) {
+        btnSkill.style.display = 'inline-flex';
+        btnSkill.textContent = '🌻 Trocar 2 Cartas por +1 ❤️';
+      } else {
+        btnSkill.style.display = 'none';
+      }
+
+      // Cartas na Mão
+      const handRow = document.getElementById('humanHandRow');
+      if (me.hand.length === 0) {
+        handRow.innerHTML = '<div style="margin:auto;color:#6e5d4f;font-size:0.95rem;">Sua mão está vazia no momento.</div>';
+      } else {
+        handRow.innerHTML = me.hand.map(c => {
+          const playable = isCardPlayableByHuman(c);
+          const isDiscard = G.phase === 'discard' && activePlayer.id === 0;
+          const isSelected = G.selectedCardId === c.uid;
+          return renderSmallCardHTML(c, playable || isDiscard, isSelected, isDiscard ? 'discard-mode' : '');
+        }).join('');
+
+        handRow.querySelectorAll('.play-card').forEach(el => {
+          el.onclick = () => handleHumanCardClick(el.dataset.uid);
+        });
+      }
+    }
+
+    function updatePrompt(html) {
+      document.getElementById('actionPrompt').innerHTML = html;
+    }
+
+    function addLog(html, type = '') {
+      const feed = document.getElementById('logFeed');
+      const div = document.createElement('div');
+      div.className = `log-entry ${type}`;
+      div.innerHTML = html;
+      feed.prepend(div);
+    }
+
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    // Inicializar lobby ao carregar a página
+    initLobby();
+  </script>
+</body>
+</html>

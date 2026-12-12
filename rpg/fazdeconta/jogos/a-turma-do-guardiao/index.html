@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A Turma do Guardião — Faz de Conta RPG</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=MedievalSharp&family=VT323&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/theme.css" />
+  <link rel="stylesheet" href="./css/lobby.css" />
+  <link rel="stylesheet" href="./css/board.css" />
+  <link rel="stylesheet" href="./css/modals.css" />
+</head>
+<body>
+
+  <!-- BARRA SUPERIOR -->
+  <header class="top-bar">
+    <div class="brand">
+      <span class="brand-icon">🏰</span>
+      <h1>A Turma do Guardião</h1>
+    </div>
+    <div class="top-actions">
+      <div class="speed-control" title="Velocidade da jogada dos Bots">
+        <span class="speed-label">🐢 Ritmo:</span>
+        <button type="button" class="speed-btn active" data-speed="slow">Calmo</button>
+        <button type="button" class="speed-btn" data-speed="normal">Normal</button>
+        <button type="button" class="speed-btn" data-speed="fast">Rápido</button>
+      </div>
+      <button class="btn-pill" id="btnOpenRules">📜 Regras</button>
+      <button class="btn-pill danger" id="btnBackLobby" style="display:none;">🔄 Nova Partida</button>
+    </div>
+  </header>
+
+  <!-- TELA INICIAL (LOBBY DE CONFIGURAÇÃO) -->
+  <main class="lobby-screen" id="lobbyScreen">
+    <div class="lobby-card">
+      <div class="lobby-header">
+        <h2>A Turma do Guardião</h2>
+        <p>Uma nuvem travessa do Reino dos Gigantes agitou Vila Velha. Descubra quem é quem e vença o desafio!</p>
+      </div>
+
+      <div class="setup-grid">
+        <div class="setup-box">
+          <h3>👥 Número de Jogadores</h3>
+          <div class="option-pills" id="playerCountPills">
+            <button type="button" class="choice-btn" data-count="4">4 Jogadores</button>
+            <button type="button" class="choice-btn active" data-count="5">5 Jogadores</button>
+            <button type="button" class="choice-btn" data-count="6">6 Jogadores</button>
+            <button type="button" class="choice-btn" data-count="7">7 Jogadores</button>
+          </div>
+          <div class="role-dist-info" id="roleDistInfo">
+            <strong>Distribuição (5 jogadores):</strong> 1 Guardião da Vila (revelado), 1 Ajudante, 2 Bagunceiros da Nuvem e 1 Espião Solitário.
+          </div>
+        </div>
+
+        <div class="setup-box">
+          <h3>🎭 Seu Papel na Brincadeira</h3>
+          <div class="option-pills" id="roleChoicePills">
+            <button type="button" class="choice-btn active" data-role="random">🎲 Aleatório</button>
+            <button type="button" class="choice-btn" data-role="guardiao">👑 Guardião</button>
+            <button type="button" class="choice-btn" data-role="ajudante">🛡️ Ajudante</button>
+            <button type="button" class="choice-btn" data-role="bagunceiro">⚡ Bagunceiro</button>
+            <button type="button" class="choice-btn" data-role="espiao">🕵️ Espião</button>
+          </div>
+          <div class="role-dist-info" id="roleGoalHint">
+            <strong>Objetivo:</strong> Sorteado secretamente no início da partida!
+          </div>
+        </div>
+
+        <div class="setup-box hero-selector-box">
+          <h3>🦸 Escolha seu Herói de Faz de Conta (16 Classes)</h3>
+          <div class="heroes-grid" id="heroesGrid"></div>
+        </div>
+      </div>
+
+      <div class="lobby-footer">
+        <button type="button" class="btn-start" id="btnStartGame">⚔️ Começar a Brincadeira!</button>
+        <button type="button" class="btn-rules-lobby" id="btnRulesLobby">📖 Ler Regras Completas</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- MESA VIRTUAL EM TELA INTEIRA -->
+  <section class="game-screen" id="gameScreen">
+    <div class="side-column" id="leftSeatsCol"></div>
+
+    <div class="center-arena">
+      <div class="top-seats-row" id="topSeatsRow"></div>
+
+      <div class="table-felt">
+        <span class="clockwise-hint">↻ Sentido Horário: Você → Esquerda → Topo → Direita</span>
+
+        <div class="deck-piles">
+          <div class="pile-box draw-pile">
+            <span style="font-size:1.55rem;">🃏</span>
+            <span style="font-size:0.72rem;font-weight:700;">MONTE</span>
+            <span class="draw-pile-count" id="drawCount">80</span>
+          </div>
+          <div class="pile-box discard-pile empty" id="discardPileBox">
+            <span style="font-size:0.74rem;">Descarte Vazio</span>
+          </div>
+        </div>
+
+        <div class="center-stage">
+          <div class="center-status-box">
+            <div class="turn-indicator" id="turnIndicator">Preparando a mesa...</div>
+            <div class="action-prompt" id="actionPrompt">Aguarde o início da rodada.</div>
+          </div>
+
+          <div class="spotlight-banner hidden" id="spotlightBanner">
+            <div class="spotlight-icon" id="spotlightIcon"></div>
+            <div class="spotlight-info">
+              <div class="spotlight-actor" id="spotlightActor">JOGADA NA MESA</div>
+              <div class="spotlight-card-name" id="spotlightCardName">Nome da Carta</div>
+              <div class="spotlight-detail" id="spotlightDetail">Descrição do efeito</div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="table-log-box">
+          <h4>📜 Diário de Vila Velha</h4>
+          <div class="log-feed" id="logFeed"></div>
+        </aside>
+      </div>
+
+      <div class="human-zone" id="humanZone">
+        <div class="human-header">
+          <div class="human-profile">
+            <div class="avatar-circle" id="humanAvatar"></div>
+            <div class="human-hero-info">
+              <h3>
+                <span class="seat-order-tag">#1 (Você)</span>
+                <span id="humanName">Você</span>
+                <span class="role-chip" id="humanRoleBadge">PAPEL</span>
+                <span class="hearts-display" id="humanHearts">❤️❤️❤️❤️</span>
+              </h3>
+              <div class="human-power-text" id="humanPowerText">Poder especial do herói.</div>
+              <div class="table-equipment" id="humanEquipment" style="margin-top:3px;"></div>
+            </div>
+          </div>
+
+          <div class="human-controls">
+            <button type="button" class="btn-action btn-skill" id="btnUseSkill" style="display:none;">✨ Usar Poder</button>
+            <button type="button" class="btn-action btn-cancel-target" id="btnCancelTarget" style="display:none;">✖ Cancelar Alvo</button>
+            <button type="button" class="btn-action btn-end-turn" id="btnEndTurn" disabled>⏭️ Passar Turno</button>
+          </div>
+        </div>
+
+        <div class="hand-cards-row" id="humanHandRow"></div>
+      </div>
+    </div>
+
+    <div class="side-column" id="rightSeatsCol"></div>
+  </section>
+
+  <!-- MODAL DE REAÇÃO / ESCOLHA INTERATIVA -->
+  <div class="modal-backdrop" id="interactionModal">
+    <div class="modal-box">
+      <h3 id="modalTitle">Atenção, Herói!</h3>
+      <p class="modal-text" id="modalText">Escolha sua reação:</p>
+      <div class="modal-cards-grid" id="modalCardsGrid"></div>
+      <div class="modal-actions" id="modalActions"></div>
+    </div>
+  </div>
+
+  <!-- MODAL DE REGRAS DETALHADAS -->
+  <div class="modal-backdrop" id="rulesModal">
+    <div class="modal-box rules-modal-wide">
+      <div class="modal-top-bar">
+        <button type="button" class="modal-close-x" id="btnCloseRulesTop" title="Fechar Regras">✖</button>
+      </div>
+      <h3>📖 Manual Completo — A Turma do Guardião</h3>
+      <div class="rules-list">
+        <div>
+          <strong>1. Objetivo e Regra de Ouro (Sem Morte):</strong><br>
+          Em Vila Velha ninguém se machuca de verdade. Cada herói começa com <strong>3 ou 4 Corações (❤️)</strong> — o <strong>Guardião da Vila</strong> recebe sempre <strong>+1 ❤️ extra</strong>. Quando seus Corações chegam a zero (e você não usa uma <em>Poção de Cura</em> imediatamente), seu personagem <strong>desmaia de cansaço</strong>, revela sua carta de papel secreto e descansa até a próxima partida.
+        </div>
+
+        <div>
+          <strong>2. Os 4 Papéis Secretos e Como Vencer:</strong><br>
+          • <strong>👑 Guardião da Vila (Carta Revelada):</strong> vence quando todos os <em>Bagunceiros</em> e o <em>Espião Solitário</em> desmaiarem.<br>
+          • <strong>🛡️ Ajudante (Carta Secreta):</strong> ajuda e protege o Guardião. Se o Guardião vencer, todos os Ajudantes vencem juntos (mesmo que tenham desmaiado antes).<br>
+          • <strong>⚡ Bagunceiro da Nuvem (Carta Secreta):</strong> vence assim que o <em>Guardião da Vila</em> desmaiar. Bagunceiros podem derrubar uns aos outros para ganhar recompensas!<br>
+          • <strong>🕵️ Espião Solitário (Carta Secreta):</strong> vence apenas se for o <strong>último jogador acordado</strong> na mesa (se o Guardião cair enquanto ainda houver outro jogador acordado, os Bagunceiros vencem).
+        </div>
+
+        <div>
+          <strong>3. Preparação e Ordem dos Turnos:</strong><br>
+          Cada jogador começa com uma quantidade de cartas na mão igual ao seu número inicial de Corações. O <strong>Guardião da Vila</strong> sempre joga primeiro e a partida segue em <strong>sentido horário</strong> (`Você → Esquerda → Topo → Direita`).
+        </div>
+
+        <div>
+          <strong>4. As 4 Etapas de Cada Turno:</strong><br>
+          • <strong>Etapa 0 — Pré-Turno (Condições na Mesa):</strong> se houver <em>Nuvem Trovejante</em> e/ou <em>Teia Pegajosa</em> à sua frente, resolva-as antes de comprar (sempre a <em>Nuvem Trovejante</em> primeiro).<br>
+          • <strong>Etapa 1 — Comprar:</strong> compre <strong>2 cartas</strong> do monte. Se o monte acabar, o descarte é reembaralhado automaticamente.<br>
+          • <strong>Etapa 2 — Agir:</strong> jogue quantas cartas quiser da sua mão, respeitando duas travas: (a) no máximo <strong>1 carta ATAQUE!</strong> por turno (cartas em área como <em>Tempestade de Raios</em> ou <em>Desafio de Heróis!</em> não entram nesse limite); e (b) você nunca pode ter <strong>duas cartas idênticas</strong> viradas para cima na sua mesa.<br>
+          • <strong>Etapa 3 — Descansar (Descarte):</strong> ao passar o turno, você só pode manter na mão uma quantidade de cartas igual aos seus <strong>Corações atuais</strong>. Se tiver mais cartas que Corações, descarte o excesso.
+        </div>
+
+        <div>
+          <strong>5. Distância, Alcance e Teste de Sorte:</strong><br>
+          • <strong>Distância:</strong> é o menor número de assentos entre dois jogadores na mesa (sentido horário ou anti-horário). Jogadores desmaiados deixam de ser contados, aproximando os demais.<br>
+          • <strong>Arma Base:</strong> todo herói começa com uma <strong>Espada de Madeira (Alcance 1)</strong> imaginária que nunca pode ser roubada ou descartada.<br>
+          • <strong>Teste de Sorte (Naipes):</strong> algumas cartas pedem para virar a carta do topo do monte e conferir o naipe (<strong>♥ Copas, ♦ Ouros, ♣ Paus, ♠ Espadas</strong>) e valor (`2` a `A`).
+        </div>
+
+        <div>
+          <strong>6. Recompensas e Penalidades Especiais:</strong><br>
+          • <strong>Recompensa (+3 Cartas):</strong> qualquer jogador que fizer um <em>Bagunceiro</em> desmaiar (mesmo outro Bagunceiro) compra imediatamente <strong>3 cartas</strong>.<br>
+          • <strong>Penalidade do Guardião:</strong> se o <em>Guardião da Vila</em> der o golpe final em um <em>Ajudante</em> por engano, o Guardião deve descartar <strong>todas</strong> as cartas da sua mão!
+        </div>
+
+        <div>
+          <strong>7. Catálogo Completo — Cartas de Ação (Borda Marrom • Usar e Descartar):</strong>
+          <div class="rules-cards-grid">
+            <div class="rule-card-item"><strong>⚔️ ATAQUE! (25 cartas):</strong> tira 1 ❤️ de um alvo dentro do alcance da sua arma. Limite de 1 por turno.</div>
+            <div class="rule-card-item"><strong>🛡️ ESQUIVA! (12 cartas):</strong> jogada fora do seu turno como reação para anular 1 carta <em>ATAQUE!</em> contra você.</div>
+            <div class="rule-card-item"><strong>🧪 Poção de Cura (6 cartas):</strong> recupera +1 ❤️ (nunca acima do máximo). Pode ser usada fora do turno contra o último ❤️ para evitar desmaiar. <em>Não funciona quando restam apenas 2 jogadores.</em></div>
+            <div class="rule-card-item"><strong>✋ Mão Leve! (4 cartas):</strong> pega 1 carta (aleatória da mão ou escolhida da mesa) de um jogador a <strong>distância 1</strong>.</div>
+            <div class="rule-card-item"><strong>💨 Vento Forte! (4 cartas):</strong> força qualquer jogador (a <strong>qualquer distância</strong>) a descartar 1 carta da mão ou da mesa.</div>
+            <div class="rule-card-item"><strong>🏆 Desafio de Heróis! (3 cartas):</strong> desafia qualquer jogador. O desafiado descarta 1 <em>ATAQUE!</em>, depois você, alternando até alguém ficar sem e perder 1 ❤️ (<em>ESQUIVA!</em> e <em>Barreira</em> não valem).</div>
+            <div class="rule-card-item"><strong>🐝 Enxame de Insetos! (2 cartas):</strong> todos os outros jogadores devem descartar 1 <em>ATAQUE!</em> ou perder 1 ❤️ (<em>ESQUIVA!</em> e <em>Barreira</em> não valem).</div>
+            <div class="rule-card-item"><strong>🎪 Feira de Vila Velha (2 cartas):</strong> revela cartas do monte igual ao nº de jogadores acordados; começando por você em sentido horário, cada um escolhe 1.</div>
+            <div class="rule-card-item"><strong>📦 Baú de Madeira (2 cartas):</strong> compre imediatamente <strong>2 cartas</strong> do monte.</div>
+            <div class="rule-card-item"><strong>🧰 Baú de Ferro (1 carta):</strong> compre imediatamente <strong>3 cartas</strong> do monte.</div>
+            <div class="rule-card-item"><strong>⛈️ Tempestade de Raios (1 carta):</strong> dispara 1 <em>ATAQUE!</em> contra todos os outros jogadores (qualquer distância; pode ser esquivado).</div>
+            <div class="rule-card-item"><strong>⛲ Fonte de Água Mágica (1 carta):</strong> todos os jogadores acordados recuperam +1 ❤️ (não pode ser usada fora do turno).</div>
+          </div>
+        </div>
+
+        <div>
+          <strong>8. Catálogo Completo — Cartas Contínuas (Borda Azul • Ficam na Mesa):</strong>
+          <div class="rules-cards-grid">
+            <div class="rule-card-item blue"><strong>🗡️ Armas de Alcance (6 cartas):</strong> substituem a Espada de Madeira (só 1 arma equipada por vez): <em>Lança</em> (Alcance 2 • 3x), <em>Funda Derruba-Gigantes</em> (Alcance 3 • 1x), <em>Arco Élfico</em> (Alcance 4 • 1x) e <em>Cajado de Zaimen</em> (Alcance 5 • 1x).</div>
+            <div class="rule-card-item blue"><strong>✴️ Shurikens da Ninja (2 cartas):</strong> arma de Alcance 1 que permite jogar <strong>quantas cartas ATAQUE! quiser</strong> no seu turno.</div>
+            <div class="rule-card-item blue"><strong>✨ Barreira de Luz (2 cartas):</strong> ao ser alvo de um <em>ATAQUE!</em>, faça um Teste de Sorte: se sair <strong>Copas (♥)</strong>, o ataque é anulado (se falhar, ainda pode usar <em>ESQUIVA!</em>).</div>
+            <div class="rule-card-item blue"><strong>🦄 Cavalo Alado (2 cartas):</strong> todos os outros jogadores veem você a <strong>+1 de distância</strong> (você os vê normalmente).</div>
+            <div class="rule-card-item blue"><strong>🔍 Lente de Aumento (1 carta):</strong> você vê todos os outros jogadores a <strong>-1 de distância</strong> (eles veem você normalmente).</div>
+            <div class="rule-card-item blue"><strong>🕸️ Teia Pegajosa (3 cartas):</strong> jogada na mesa de qualquer jogador (exceto o <em>Guardião</em>). No pré-turno dele, vira 1 carta: se sair <strong>Copas (♥)</strong>, escapa e joga normal; senão, descarta a Teia e pula as etapas de Comprar e Agir.</div>
+            <div class="rule-card-item blue"><strong>⛈️ Nuvem Trovejante (1 carta):</strong> fica na sua mesa até seu próximo pré-turno. Vire 1 carta: se sair <strong>2 a 9 de Espadas (♠)</strong>, solta um trovão (-3 ❤️ e descarta); senão, passa para o jogador à esquerda.</div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-start" id="btnCloseRules">Entendi! Voltar ao Jogo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE FIM DE JOGO -->
+  <div class="modal-backdrop" id="gameOverModal">
+    <div class="modal-box" style="max-width:680px;">
+      <div class="winner-banner">
+        <h3 style="color:var(--primary-yellow);margin-bottom:4px;" id="winnerTitle">Fim da Aventura!</h3>
+        <p id="winnerSubtitle" style="color:#fff;font-size:0.95rem;"></p>
+      </div>
+      <table class="reveal-table">
+        <thead>
+          <tr>
+            <th>Jogador</th>
+            <th>Herói</th>
+            <th>Papel Secreto</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody id="revealTableBody"></tbody>
+      </table>
+      <div class="modal-actions">
+        <button type="button" class="btn-start" id="btnPlayAgain">🔄 Jogar Novamente</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
