@@ -55,4 +55,8 @@ export const ROLE_META = {
   espiao: { label: '🕵️ Espião Solitário', css: 'role-espiao', goal: 'Ser o último herói acordado (Guardião cai por último)!' }
 };
 
-export const BOT_NAMES = ['Léo', 'Maya', 'Téo', 'Nina', 'Bia', 'Davi'];
+export const BOT_NAMES = [
+  'Léo', 'Maya', 'Téo', 'Nina', 'Bia', 'Davi',
+  'Flor', 'Luca', 'Clara', 'Beto', 'Lara', 'Caio',
+  'Mila', 'Junin', 'Ester', 'Rafa', 'Estela', 'Pedrinho'
+];

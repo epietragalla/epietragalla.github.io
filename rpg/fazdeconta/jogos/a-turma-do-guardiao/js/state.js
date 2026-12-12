@@ -6,9 +6,9 @@ export const lobbyState = {
 };
 
 export const SPEED_MULTIPLIER = {
-  slow: 2.3,
-  normal: 1.2,
-  fast: 0.65
+  slow: 3.4,
+  normal: 1.4,
+  fast: 0.7
 };
 
 export let G = null;
@@ -18,6 +18,6 @@ export function setGameState(newState) {
 }
 
 export function sleep(ms) {
-  const mult = SPEED_MULTIPLIER[lobbyState.speed] || 2.3;
+  const mult = SPEED_MULTIPLIER[lobbyState.speed] || 3.4;
   return new Promise(resolve => setTimeout(resolve, Math.round(ms * mult)));
 }
