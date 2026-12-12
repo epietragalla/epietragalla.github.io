@@ -299,6 +299,8 @@ export async function resolveStealOrDiscard(actor, target, actionCard, isSteal) 
   if (options.length === 0) return;
 
   let chosenOpt = options[0];
+  let helpingAlly = false;
+
   if (actor.isHuman) {
     chosenOpt = await promptChooseZoneOption(
       isSteal ? `✋ Pegar Carta de ${target.name}` : `💨 Descartar Carta de ${target.name}`,
@@ -306,9 +308,25 @@ export async function resolveStealOrDiscard(actor, target, actionCard, isSteal) 
       options
     );
   } else {
-    const teiaOpt = options.find(o => o.card && o.card.key === 'teia');
-    const equipOpt = options.find(o => o.zone === 'weapon' || o.zone === 'equip');
-    chosenOpt = teiaOpt || equipOpt || options[0];
+    // Se o alvo tem Teia Pegajosa ou Nuvem Trovejante e é aliado, o bot tira a armadilha para ajudá-lo!
+    const hazardOpt = options.find(o => o.card && (o.card.key === 'teia' || o.card.key === 'nuvem'));
+    const isAlly = (actor.role === 'ajudante' && target.role === 'guardiao') ||
+                   ((actor.role === 'guardiao' || actor.role === 'ajudante') && (actor.suspicion[target.id] || 0) <= -3);
+
+    if (hazardOpt && isAlly) {
+      chosenOpt = hazardOpt;
+      helpingAlly = true;
+    } else {
+      // Contra inimigos, prioriza tirar Barreira de Luz, Cavalo Alado ou Arma equipada
+      const defenseOpt = options.find(o => o.card && (o.card.key === 'barreira' || o.card.key === 'cavalo'));
+      const weaponOpt = options.find(o => o.zone === 'weapon');
+      chosenOpt = defenseOpt || weaponOpt || options[0];
+    }
+  }
+
+  // Só registra hostilidade se não estiver removendo uma armadilha de um aliado
+  if (!helpingAlly) {
+    registerHostility(actor, target, 'control');
   }
 
   removeFromHand(actor, actionCard.uid);

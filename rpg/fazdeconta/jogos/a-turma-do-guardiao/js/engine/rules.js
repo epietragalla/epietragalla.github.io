@@ -88,13 +88,36 @@ export function healPlayer(player, amount) {
   }
 }
 
-export function registerHostility(attacker, target) {
-  if (!attacker || !target || attacker.id === target.id) return;
-  const delta = target.role === 'guardiao' ? 2 : -1;
-  G.players.forEach(p => {
-    if (!p.isHuman && p.id !== attacker.id) {
-      p.suspicion[attacker.id] = (p.suspicion[attacker.id] || 0) + delta;
+export function registerHostility(actor, target, actionType = 'attack') {
+  if (!actor || !target || actor.id === target.id) return;
+
+  // Peso da ação na leitura social dos bots
+  const weights = {
+    attack: 4,
+    duel: 4,
+    trap: 3,    // Teia Pegajosa
+    control: 2  // Mão Leve / Vento Forte
+  };
+  const weight = weights[actionType] || 2;
+
+  G.players.forEach(observer => {
+    if (observer.isHuman || observer.id === actor.id) return;
+
+    const currentTargetSuspicion = observer.suspicion[target.id] || 0;
+    let delta = 0;
+
+    if (target.role === 'guardiao') {
+      // Quem mexe com o Guardião revela forte tendência de ser Bagunceiro
+      delta = weight;
+    } else if (currentTargetSuspicion >= 3) {
+      // Quem ataca alguém que já atacou o Guardião parece ser Ajudante (ou Espião disfarçado)
+      delta = -Math.ceil(weight * 0.6);
+    } else if (currentTargetSuspicion <= -3) {
+      // Quem ataca um provável Ajudante parece ser Bagunceiro
+      delta = Math.ceil(weight * 0.5);
     }
+
+    observer.suspicion[actor.id] = (observer.suspicion[actor.id] || 0) + delta;
   });
 }
 
