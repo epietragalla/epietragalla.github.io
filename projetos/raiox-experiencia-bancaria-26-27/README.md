@@ -42,3 +42,42 @@
 ├── index.html                     # Cópia para publicação no GitHub Pages (opcional)
 ├── requirements.txt               # Dependências Python do projeto
 └── *.csv / *.png                  # Bases consolidadas e gráficos gerados
+
+---
+
+## Como o Repositório Funciona (Arquitetura do Fluxo)
+
+O projeto opera em uma arquitetura modular de **3 estágios**, onde cada script lê ou enriquece o anterior usando o nome padronizado da instituição (`Banco`) como chave única de cruzamento:
+
+1. **Padronização e Saneamento (ETL):** Os arquivos brutos do Banco Central trazem separadores numéricos no padrão brasileiro e mudanças de nome entre trimestres (ex.: alteração de razão social de conglomerados digitais). A etapa inicial normaliza tipos numéricos, resolve colisões de nomes e unifica tudo em tabelas limpas com métricas proporcionais à base de clientes.
+2. **Enriquecimento Multidimensional:** Sobre a chave `Banco`, o pipeline acopla dados de preço (taxas de crédito da API Olinda) e a camada qualitativa das lojas de aplicativos (Android e iOS). Os comentários coletados passam por um classificador baseado em expressões regulares (`CATEGORIAS_UX`) que rotula queixas de 1 a 3 estrelas em quatro pilares: *Usabilidade/Bugs*, *Atendimento/Processos*, *Clareza/Comunicação* e *Segurança/Fraude*.
+3. **Camada de Consumo (Estática e Interativa):** Os resultados alimentam tanto saídas prontas para BI/planilhas (`.csv` em UTF-8 BOM) e gráficos para apresentações (`.png`), quanto um relatório HTML autônomo (`Chart.js`) que roda localmente no navegador sem necessidade de servidor ou banco de dados.
+
+---
+
+## Como Este Projeto Pode Ser Usado
+
+Este repositório foi estruturado para atender **4 perfis diferentes de uso** — desde quem não programa até quem deseja reutilizar o código:
+
+### 1. Para Leitores Não-Técnicos, Gestores e Recrutadores
+* **Acesso direto sem código:** Não é necessário instalar Python para explorar os dados. Basta abrir o relatório HTML no navegador (ou via link do GitHub Pages) para filtrar segmentos, ordenar a matriz comparativa, consultar o raio-x individual por banco e exportar o material em PDF.
+* **Uso em BI e Planilhas:** Os arquivos `.csv` consolidados já estão tratados e prontos para serem importados diretamente no Excel, Power BI, Tableau ou Looker Studio.
+
+### 2. Para Times de UX Research, UX Writing e Service Design
+* **Diagnóstico de backlog:** Use o cruzamento entre *volume de acionamento sem infração* e *taxa de falha confirmada* como modelo para separar problemas de conteúdo/expectativa (UX Writing) de gargalos operacionais/atendimento (Service Design).
+* **Template de taxonomia NLP:** O dicionário de expressões regulares nos coletores de reviews pode ser copiado e ajustado para categorizar chamados internos de SAC, pesquisas NPS abertas ou tickets de Zendesk/Intercom.
+
+### 3. Para Analistas de Dados e Produto (Monitoramento Contínuo)
+* **Atualização trimestral:** Sempre que o Banco Central liberar um novo trimestre (ex.: `2026-T4` em diante), basta atualizar a lista de anos/trimestres nos parâmetros de ingestão para gerar a série atualizada automaticamente.
+* **Expansão de competidores:** Para incluir novos bancos, financeiras ou cooperativas na análise, basta adicionar o nome oficial do conglomerado no dicionário de mapeamento e o respectivo ID do app nas lojas.
+
+### 4. Para Adaptação em Outros Setores
+* Os scripts de coleta da Google Play e da Apple App Store funcionam de forma independente da base do BCB. Trocando apenas os IDs/termos de busca dos aplicativos, a mesma estrutura de comparação *cross-platform* (Android vs. iOS) pode ser aplicada a mercados como **varejo, telecomunicações, seguradoras, healthtechs ou mobilidade**.
+
+---
+
+## Customizações Rápidas
+
+* **Alterar o volume de reviews coletados:** Ajuste a constante `QTD_REVIEWS_POR_BANCO` (Google Play) ou `max_paginas` (App Store, onde cada página retorna até 50 avaliações).
+* **Refinar categorias de UX:** Edite o dicionário `CATEGORIAS_UX` nos coletores das lojas para incluir novos termos específicos do seu produto (ex.: *Pix Automático*, *Open Finance*, *consignado*, *cartão virtual*).
+* **Explorar novas modalidades de crédito:** No coletor de taxas de juros, adicione novas strings em `modalidades_alvo` (como *financiamento imobiliário* ou *aquisição de veículos*) usando os nomes retornados pela própria API Olinda.
