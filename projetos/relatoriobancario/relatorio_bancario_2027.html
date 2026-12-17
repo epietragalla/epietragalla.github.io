@@ -500,7 +500,150 @@
         </div>
       </div>
     </section>
+<!-- METODOLOGIA, FONTES E PIPELINE -->
+    <section class="card">
+      <h2>7. Metodologia, Fontes Oficiais e Pipeline de Extração</h2>
+      <p class="subtitle">
+        Documentação técnica do processo de coleta, tratamento e consolidação dos dados públicos em Python para
+        garantir auditabilidade e reprodutibilidade do estudo.
+      </p>
 
+      <div class="grid-2" style="margin-bottom: 20px;">
+        <div class="insight-box">
+          <h3>Fontes Oficiais Utilizadas</h3>
+          <p style="margin-bottom: 8px;">
+            <strong>1. Catálogo CKAN — Dados Abertos do BCB:</strong><br />
+            <code>https://dadosabertos.bcb.gov.br/api/3/action/package_search?q=reclamacoes</code><br />
+            Utilizado para localizar os conjuntos de dados ativos e verificar a janela temporal disponível.
+          </p>
+          <p style="margin-bottom: 8px;">
+            <strong>2. API REST — Ranking de Reclamações (Fonte Principal):</strong><br />
+            <code>https://www3.bcb.gov.br/rdrweb/rest/ext/ranking/arquivo</code><br />
+            Parâmetros: <code>ano</code> (2024, 2025, 2026), <code>periodicidade=TRIMESTRAL</code>,
+            <code>periodo</code> (1 a 4) e <code>tipo=Bancos e financeiras</code>.
+          </p>
+          <p>
+            <strong>3. Fonte Secundária Descartada (Ranking de Ouvidorias):</strong><br />
+            O pacote <code>ranking-de-qualidade-de-ouvidorias</code> foi inspecionado via API e descartado para
+            o cruzamento de 2026 por conter apenas registros históricos entre <strong>2017 e 2021</strong>.
+          </p>
+        </div>
+
+        <div class="insight-box">
+          <h3>Pipeline de Tratamento em Python</h3>
+          <p style="margin-bottom: 6px;"><strong>1. Coleta automatizada:</strong> Loop em <code>requests</code> baixando os CSVs trimestrais de <strong>2024-T1 a 2026-T3</strong> (<code>2026-T4</code> ainda indisponível na coleta).</p>
+          <p style="margin-bottom: 6px;"><strong>2. Decodificação e limpeza:</strong> Leitura com <code>encoding='latin1'</code>, separador <code>';'</code>, decimal <code>','</code> e remoção de colunas vazias (<code>Unnamed</code>).</p>
+          <p style="margin-bottom: 6px;"><strong>3. Consolidação:</strong> Concatenação via <code>pandas</code> gerando <strong>2.061 registros</strong> em <code>ranking_bcb_2024_2026.csv</code>.</p>
+          <p style="margin-bottom: 6px;"><strong>4. Padronização de esquema:</strong> Mapeamento das colunas atualizadas pelo BCB em 2025/2026 (<code>Quantidade de reclamações procedentes</code> e <code>Quantidade total de reclamações analisadas</code>).</p>
+          <p><strong>5. Agrupamento analítico:</strong> Classificação das instituições em 3 modelos (<em>Tradicional</em>, <em>Digital / Fintech</em> e <em>Cooperativa</em>) e cálculo da Taxa de Procedência (%).</p>
+        </div>
+      </div>
+
+      <div class="executive-text">
+        <p>
+          <strong>Nota de Transparência e Limitações:</strong> Os dados refletem exclusivamente reclamações formalizadas
+          no portal do Banco Central do Brasil, não capturando o volume total de atendimentos nos canais próprios (app,
+          WhatsApp, 0800 ou agências). No caso do <strong>Sicredi</strong> (<em>BCO COOPERATIVO SICREDI</em>), o conglomerado
+          possui 11,14 milhões de clientes cadastrados, porém apresentou 0 reclamações procedentes em <code>2026-T3</code>,
+          resultando em <code>Índice = NaN</code> na base oficial. Para o <strong>Banco do Brasil</strong>, foi reportado o
+          índice consolidado e a variação anual da série histórica.
+        </p>
+      </div>
+    </section>
+
+    <!-- DICIONÁRIO DE DADOS -->
+    <section class="card">
+      <h2>8. Dicionário de Dados</h2>
+      <p class="subtitle">
+        Descrição das variáveis originais do Banco Central do Brasil e dos campos derivados criados no pipeline em Python.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Coluna / Variável</th>
+              <th>Tipo</th>
+              <th>Origem</th>
+              <th>Descrição e Regra de Cálculo</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>Ano</code> / <code>Trimestre</code></td>
+              <td>Inteiro / Texto</td>
+              <td>BCB (Original)</td>
+              <td>Ano civil (2024 a 2026) e trimestre de apuração (1º ao 4º).</td>
+            </tr>
+            <tr>
+              <td><code>Periodo</code></td>
+              <td>Texto</td>
+              <td>Calculado (Python)</td>
+              <td>Chave temporal ordenável no formato <code>AAAA-TN</code> (ex.: <code>2026-T3</code>).</td>
+            </tr>
+            <tr>
+              <td><code>Instituição financeira</code></td>
+              <td>Texto</td>
+              <td>BCB (Original)</td>
+              <td>Nome oficial do conglomerado prudencial ou instituição individual no BCB.</td>
+            </tr>
+            <tr>
+              <td><code>Banco</code> / <code>Banco_Padrao</code></td>
+              <td>Texto</td>
+              <td>Calculado (Python)</td>
+              <td>Nome padronizado das 14 instituições do escopo analítico (ex.: Itaú, Nubank, Caixa).</td>
+            </tr>
+            <tr>
+              <td><code>Modelo</code></td>
+              <td>Categórico</td>
+              <td>Calculado (Python)</td>
+              <td>Segmentação por modelo operacional: <em>Tradicional</em>, <em>Digital / Fintech</em> ou <em>Cooperativa</em>.</td>
+            </tr>
+            <tr>
+              <td><code>Índice</code></td>
+              <td>Decimal (Float)</td>
+              <td>BCB (Original)</td>
+              <td>Indicador oficial do BCB: número de reclamações procedentes dividido pela base de clientes e multiplicado por 1.000.000.</td>
+            </tr>
+            <tr>
+              <td><code>Quantidade total de clientes – CCS e SCR</code></td>
+              <td>Inteiro</td>
+              <td>BCB (Original)</td>
+              <td>Total de clientes únicos da instituição somando o Cadastro de Clientes do SFN (CCS) e o Sistema de Informações de Crédito (SCR).</td>
+            </tr>
+            <tr>
+              <td><code>Clientes_Milhoes</code></td>
+              <td>Decimal (Float)</td>
+              <td>Calculado (Python)</td>
+              <td>Base total de clientes convertida para milhões (<code>CCS e SCR ÷ 1.000.000</code>).</td>
+            </tr>
+            <tr>
+              <td><code>Quantidade de reclamações procedentes</code></td>
+              <td>Inteiro</td>
+              <td>BCB (2025/2026)</td>
+              <td>Volume de reclamações encerradas e classificadas pelo BCB como falha/irregularidade confirmada da instituição.</td>
+            </tr>
+            <tr>
+              <td><code>Quantidade total de reclamações analisadas</code></td>
+              <td>Inteiro</td>
+              <td>BCB (2025/2026)</td>
+              <td>Volume total de reclamações que passaram pela análise técnica do regulador no trimestre (procedentes + não procedentes/outras).</td>
+            </tr>
+            <tr>
+              <td><code>Taxa_Procedencia_%</code></td>
+              <td>Decimal (%)</td>
+              <td>Calculado (Python)</td>
+              <td>Proporção de queixas confirmadas como falha real: <code>(Procedentes ÷ Analisadas) × 100</code>. Útil para separar falha de serviço de ruído de comunicação.</td>
+            </tr>
+            <tr>
+              <td><code>Variacao_pct</code></td>
+              <td>Decimal (%)</td>
+              <td>Calculado (Python)</td>
+              <td>Variação relativa do Índice oficial entre <code>2025-T3</code> e <code>2026-T3</code>: <code>((Índice_26 - Índice_25) ÷ Índice_25) × 100</code>.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
     <footer>
       Relatório gerado a partir dos dados públicos do Banco Central do Brasil (Ranking de Instituições por Índice de Reclamações — API REST Oficial).
       Corte final: 3º Trimestre de 2026 (2026-T3).
