@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Relatório Técnico: Setor Bancário Brasileiro 2026–2027 (Dados BCB)</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --primary: #1d4ed8;
+      --tradicional: #2563eb;
+      --digital: #ea580c;
+      --cooperativa: #16a34a;
+      --danger: #dc2626;
+      --success: #059669;
+      --accent-bg: #eff6ff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 32px 16px;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      color: #ffffff;
+      padding: 40px 36px;
+      border-radius: 16px;
+      margin-bottom: 28px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12);
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .badge {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    header h1 {
+      font-size: 28px;
+      line-height: 1.25;
+      margin-bottom: 10px;
+    }
+
+    header p {
+      color: #cbd5e1;
+      max-width: 780px;
+      font-size: 15px;
+    }
+
+    .header-actions {
+      margin-top: 20px;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      background: #ffffff;
+      color: #0f172a;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn:hover {
+      opacity: 0.92;
+      transform: translateY(-1px);
+    }
+
+    /* Sections */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px;
+      margin-bottom: 24px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    }
+
+    .card h2 {
+      font-size: 20px;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    .card .subtitle {
+      font-size: 14px;
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+
+    /* KPIs */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .kpi-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      border-top: 4px solid var(--primary);
+    }
+
+    .kpi-box.digital { border-top-color: var(--digital); }
+    .kpi-box.coop { border-top-color: var(--cooperativa); }
+    .kpi-box.danger { border-top-color: var(--danger); }
+
+    .kpi-label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .kpi-value {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.15;
+    }
+
+    .kpi-note {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    /* Prose Executive Box */
+    .executive-text {
+      background: var(--accent-bg);
+      border-left: 4px solid var(--primary);
+      padding: 20px 24px;
+      border-radius: 0 10px 10px 0;
+      font-size: 15px;
+      color: #1e293b;
+    }
+
+    .executive-text p + p {
+      margin-top: 12px;
+    }
+
+    /* Charts */
+    .chart-wrapper {
+      position: relative;
+      height: 430px;
+      width: 100%;
+    }
+
+    .chart-legend-note {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      margin-top: 14px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 6px;
+    }
+
+    /* Grid 2 col */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 20px;
+    }
+
+    .insight-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      background: #f8fafc;
+    }
+
+    .insight-box h3 {
+      font-size: 15px;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    .insight-box p {
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+
+    th, td {
+      padding: 11px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background: #f1f5f9;
+      font-weight: 700;
+      color: #334155;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    td.num, th.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+
+    .pill-trad { background: #dbeafe; color: #1e40af; }
+    .pill-dig { background: #ffedd5; color: #9a3412; }
+    .pill-coop { background: #dcfce7; color: #166534; }
+
+    .var-neg { color: var(--success); font-weight: 700; }
+    .var-pos { color: var(--danger); font-weight: 700; }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 32px;
+      padding-bottom: 16px;
+    }
+
+    @media print {
+      body { background: #ffffff; padding: 0; }
+      .header-actions { display: none; }
+      .card { box-shadow: none; break-inside: avoid; }
+      header { background: #0f172a !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- HEADER -->
+    <header>
+      <div class="badge-row">
+        <span class="badge">Fonte Oficial: Banco Central do Brasil (BCB)</span>
+        <span class="badge">Base: 2.061 registros (2024-T1 a 2026-T3)</span>
+        <span class="badge">Foco: UX Research · UX Writing · UX Design · Service Design</span>
+      </div>
+      <h1>O Paradoxo da Escala vs. Fricção no Setor Bancário Brasileiro (2026–2027)</h1>
+      <p>
+        Relatório técnico e visual baseado nos dados públicos do Ranking de Reclamações do Banco Central do Brasil,
+        investigando onde as instituições financeiras realmente falham: volume de clientes, falhas reais de serviço
+        (taxa de procedência) e evolução competitiva entre bancos tradicionais, digitais e cooperativas.
+      </p>
+      <div class="header-actions">
+        <button class="btn" onclick="window.print()">Imprimir / Salvar como PDF</button>
+      </div>
+    </header>
+
+    <!-- KPIs -->
+    <section class="kpi-grid">
+      <div class="kpi-box">
+        <div class="kpi-label">Maior Base de Clientes (2026-T3)</div>
+        <div class="kpi-value">160,91 mi</div>
+        <div class="kpi-note">Caixa Econômica Federal — Índice de 17,15 (3º menor da amostra)</div>
+      </div>
+      <div class="kpi-box digital">
+        <div class="kpi-label">Maior Queda Anual (2025→2026)</div>
+        <div class="kpi-value">-80,86%</div>
+        <div class="kpi-note">Inter (96,37 para 18,45), liderando a recuperação das fintechs</div>
+      </div>
+      <div class="kpi-box danger">
+        <div class="kpi-label">Maior Taxa de Procedência</div>
+        <div class="kpi-value">27,61%</div>
+        <div class="kpi-note">PicPay (4.420 procedentes em 16.010 analisadas)</div>
+      </div>
+      <div class="kpi-box coop">
+        <div class="kpi-label">Menor Taxa de Procedência</div>
+        <div class="kpi-value">4,78%</div>
+        <div class="kpi-note">Nubank (850 procedentes em 17.790 analisadas)</div>
+      </div>
+    </section>
+
+    <!-- PROBLEMA E OBJETIVO -->
+    <section class="card">
+      <h2>1. Problema e Objetivo da Pesquisa</h2>
+      <p class="subtitle">Por que cruzamos o Índice de Reclamações com Base de Clientes e Taxa de Procedência?</p>
+      <div class="grid-2">
+        <div class="insight-box">
+          <h3>O Problema</h3>
+          <p>
+            No mercado bancário brasileiro, costuma-se assumir que bancos digitais geram menos atrito do que bancos
+            tradicionais, ou que um grande número de clientes justifica automaticamente índices elevados de reclamação.
+            Além disso, olhar apenas o número bruto de queixas esconde a diferença entre <strong>falha real de serviço</strong>
+            e <strong>ruído de comunicação/expectativa</strong>.
+          </p>
+        </div>
+        <div class="insight-box">
+          <h3>O Objetivo</h3>
+          <p>
+            Usar os dados oficiais do Banco Central (11 trimestres consecutivos, de <strong>2024-T1 a 2026-T3</strong>)
+            para responder com evidências: (1) quem realmente tem melhor desempenho ajustado à escala, (2) quem melhorou ou
+            piorou entre 2025 e 2026 e (3) qual é o peso específico de <strong>UX Writing</strong>, <strong>UX Design</strong>
+            e <strong>Service Design</strong> nas fricções observadas.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEÇÃO EXECUTIVA PRONTA -->
+    <section class="card">
+      <h2>2. Evidências Quantitativas — Ranking BCB (2025–2026)</h2>
+      <p class="subtitle">Texto executivo consolidado, pronto para utilização no relatório estratégico de 2027.</p>
+      <div class="executive-text">
+        <p>
+          A análise dos dados oficiais do Ranking de Reclamações do Banco Central do Brasil referentes ao período entre o
+          1º trimestre de 2024 e o 3º trimestre de 2026 (2.061 registros trimestrais) desafia a tese simplista de que o
+          modelo de negócio — tradicional versus digital — determina, por si só, a qualidade da experiência bancária. No
+          fechamento de 2026-T3, os dois extremos do recorte pertencem ao mesmo segmento digital: o <strong>Nubank</strong>
+          apresenta o menor índice oficial entre as instituições com apuração ativa (<strong>10,68</strong> reclamações
+          procedentes por milhão de clientes, com 119,58 milhões de clientes), enquanto o <strong>C6 Bank</strong> figura
+          com o segundo maior índice da amostra (<strong>52,31</strong>, com 36,19 milhões de clientes) — quase cinco vezes
+          mais atrito proporcional dentro da mesma categoria competitiva.
+        </p>
+        <p>
+          O segundo achado estrutural diz respeito à <strong>taxa de procedência</strong> (proporção de reclamações
+          analisadas pelo regulador que efetivamente configuram falha ou irregularidade). Instituições como
+          <strong>PicPay (27,61%; 4.420 procedentes)</strong>, <strong>C6 Bank (24,18%; 3.630 procedentes)</strong> e
+          <strong>PagBank (22,21%; 2.130 procedentes)</strong> concentram taxas elevadas de falhas reais, sinalizando
+          rupturas operacionais de <em>backstage</em> e necessidade urgente de redesenho de processos via <strong>Service Design</strong>.
+          Em contrapartida, o <strong>Nubank</strong> registrou um volume expressivo de reclamações analisadas (17.790), mas
+          com apenas <strong>4,78% de procedência (850 casos)</strong> — padrão que evidencia menos irregularidade regulatória
+          e mais ruído de expectativa, bloqueios preventivos mal compreendidos ou lacunas de <strong>UX Writing</strong> e clareza
+          no autoatendimento.
+        </p>
+        <p>
+          A escala tampouco explica, isoladamente, o desempenho no regulador. A <strong>Caixa Econômica Federal</strong>,
+          detentora da maior base do país (<strong>160,91 milhões de clientes</strong>), encerrou 2026-T3 com índice de
+          <strong>17,15</strong> (queda de 33,71% frente a 2025-T3), superando amplamente os demais grandes incumbentes
+          — Bradesco (57,23; +10,61% no ano), Itaú (43,20; -4,28%), Banco do Brasil (29,94; +15,82%) e Santander (29,75; +1,71%).
+          Na interpretação de <em>UX Research</em>, esse resultado deve ser ponderado com a hipótese de subnotificação entre
+          públicos em maior vulnerabilidade digital, que tendem a recorrer menos ao portal formal do Banco Central. Já as
+          cooperativas confirmam o valor do relacionamento consultivo: o <strong>Sicoob</strong> registrou índice de <strong>11,95</strong>
+          (7,84% de procedência) e o <strong>Sicredi</strong> (11,14 milhões de clientes) somou apenas 140 reclamações analisadas
+          e zero procedentes no conglomerado principal.
+        </p>
+        <p>
+          Por fim, a comparação anual (<strong>2025-T3 → 2026-T3</strong>) revela uma forte curva de amadurecimento operacional
+          nas instituições digitais: todas as principais fintechs analisadas reduziram seus índices — lideradas por
+          <strong>Inter (-80,86%, de 96,37 para 18,45)</strong>, <strong>Neon (-47,89%)</strong>, <strong>Mercado Pago (-40,73%)</strong>,
+          <strong>PagBank (-39,72%)</strong> e <strong>PicPay (-29,07%)</strong> — enquanto três dos maiores bancos tradicionais
+          registraram alta no período (Banco do Brasil, Bradesco e Santander). Para 2027, a vantagem competitiva deixa de ser
+          apenas a digitalização da interface e passa a exigir <strong>integração ponta a ponta entre canais digitais, clareza
+          textual e resolução ágil de exceções</strong>.
+        </p>
+      </div>
+    </section>
+
+    <!-- GRÁFICO 1: BUBBLE CHART -->
+    <section class="card">
+      <h2>3. Gráfico de Bolhas: Base de Clientes × Taxa de Procedência × Índice (2026-T3)</h2>
+      <p class="subtitle">
+        Passe o mouse sobre cada bolha para ver os dados completos. Eixo X = Base de Clientes (Milhões) · Eixo Y = Taxa de
+        Procedência (%) · Tamanho da Bolha = Índice Oficial do BCB.
+      </p>
+      <div class="chart-wrapper">
+        <canvas id="bubbleChart"></canvas>
+      </div>
+      <div class="chart-legend-note">
+        <span><span class="dot" style="background:#2563eb"></span>Bancos Tradicionais</span>
+        <span><span class="dot" style="background:#ea580c"></span>Digitais / Fintechs</span>
+        <span><span class="dot" style="background:#16a34a"></span>Cooperativas</span>
+        <span style="margin-left:auto;"><em>Nota: Sicredi (11,14 mi; 0% proced.) e BB (sem procedência detalhada neste recorte) não aparecem no tamanho de bolha do índice.</em></span>
+      </div>
+    </section>
+
+    <!-- GRÁFICO 2: VARIAÇÃO ANUAL -->
+    <section class="card">
+      <h2>4. Variação Anual do Índice de Reclamações: 2025-T3 → 2026-T3 (%)</h2>
+      <p class="subtitle">Verde indica redução no índice (melhoria); vermelho indica aumento (piora proporcional).</p>
+      <div class="chart-wrapper">
+        <canvas id="variationChart"></canvas>
+      </div>
+    </section>
+
+    <!-- TABELA DE DADOS -->
+    <section class="card">
+      <h2>5. Base Consolidada de Dados (2026-T3 e Variação Anual)</h2>
+      <p class="subtitle">Dados extraídos diretamente da API pública do Banco Central do Brasil.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Instituição</th>
+              <th>Modelo</th>
+              <th class="num">Índice 2026-T3</th>
+              <th class="num">Clientes (mi)</th>
+              <th class="num">Procedentes</th>
+              <th class="num">Analisadas</th>
+              <th class="num">Taxa Proc. (%)</th>
+              <th class="num">Var. 2025→2026</th>
+            </tr>
+          </thead>
+          <tbody id="dataTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SÍNTESE UX -->
+    <section class="card">
+      <h2>6. Implicações Estratégicas por Disciplina de UX (2027)</h2>
+      <p class="subtitle">Como transformar os achados quantitativos em prioridades de produto, conteúdo e operação.</p>
+      <div class="grid-2">
+        <div class="insight-box">
+          <h3>UX Research</h3>
+          <p>
+            Investigar o <em>gap</em> entre a percepção de erro do cliente e a regra regulatória nos bancos com alto volume
+            analisado e baixa procedência (ex.: Nubank e Itaú). Avaliar também possíveis efeitos de subnotificação em
+            públicos vulneráveis (ex.: base da Caixa).
+          </p>
+        </div>
+        <div class="insight-box">
+          <h3>UX Writing / Content Design</h3>
+          <p>
+            Entre 72% e 95% das reclamações analisadas na amostra não procedem formalmente. O uso de <strong>Linguagem Simples</strong>
+            em tarifas, contratos de crédito, faturas e avisos de bloqueio preventivo reduz diretamente o escalonamento evitável ao BCB.
+          </p>
+        </div>
+        <div class="insight-box">
+          <h3>UX Design</h3>
+          <p>
+            A disparidade interna entre pares digitais (C6: 52,31 vs. Nubank: 10,68) mostra que a interface precisa equilibrar
+            <strong>controle, previsibilidade e segurança positiva</strong>, evitando que fluxos de autenticação e contestação
+            aumentem o atrito do usuário legítimo.
+          </p>
+        </div>
+        <div class="insight-box">
+          <h3>Service Design</h3>
+          <p>
+            Taxas de procedência acima de 20% (PicPay, C6, PagBank) exigem atuação conjunta entre <em>frontstage</em> e
+            <em>backstage</em> via <em>Service Blueprint</em> para eliminar falhas recorrentes em cartões, crédito, cobrança
+            e resposta do SAC.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      Relatório gerado a partir dos dados públicos do Banco Central do Brasil (Ranking de Instituições por Índice de Reclamações — API REST Oficial).
+      Corte final: 3º Trimestre de 2026 (2026-T3).
+    </footer>
+  </div>
+
+  <script>
+    const dadosBancos = [
+      { banco: "Bradesco", modelo: "Tradicional", indice: 57.23, clientes: 110.65, proc: 3960, analisadas: 23680, taxa: 16.72, varAnual: 10.61 },
+      { banco: "C6 Bank", modelo: "Digital / Fintech", indice: 52.31, clientes: 36.19, proc: 3630, analisadas: 15010, taxa: 24.18, varAnual: -1.36 },
+      { banco: "Itaú", modelo: "Tradicional", indice: 43.20, clientes: 98.43, proc: 3070, analisadas: 23410, taxa: 13.11, varAnual: -4.28 },
+      { banco: "PicPay", modelo: "Digital / Fintech", indice: 35.51, clientes: 72.19, proc: 4420, analisadas: 16010, taxa: 27.61, varAnual: -29.07 },
+      { banco: "Mercado Pago", modelo: "Digital / Fintech", indice: 30.57, clientes: 77.51, proc: 2470, analisadas: 15100, taxa: 16.36, varAnual: -40.73 },
+      { banco: "Banco do Brasil", modelo: "Tradicional", indice: 29.94, clientes: null, proc: null, analisadas: null, taxa: null, varAnual: 15.82 },
+      { banco: "Santander", modelo: "Tradicional", indice: 29.75, clientes: 72.92, proc: 1450, analisadas: 13430, taxa: 10.80, varAnual: 1.71 },
+      { banco: "PagBank", modelo: "Digital / Fintech", indice: 28.52, clientes: 33.63, proc: 2130, analisadas: 9590, taxa: 22.21, varAnual: -39.72 },
+      { banco: "Inter", modelo: "Digital / Fintech", indice: 18.45, clientes: 45.94, proc: 950, analisadas: 8550, taxa: 11.11, varAnual: -80.86 },
+      { banco: "Neon", modelo: "Digital / Fintech", indice: 18.02, clientes: 27.85, proc: 1820, analisadas: 9640, taxa: 18.88, varAnual: -47.89 },
+      { banco: "Caixa", modelo: "Tradicional", indice: 17.15, clientes: 160.91, proc: 990, analisadas: 8640, taxa: 11.46, varAnual: -33.71 },
+      { banco: "Sicoob", modelo: "Cooperativa", indice: 11.95, clientes: 7.44, proc: 320, analisadas: 4080, taxa: 7.84, varAnual: 2.40 },
+      { banco: "Nubank", modelo: "Digital / Fintech", indice: 10.68, clientes: 119.58, proc: 850, analisadas: 17790, taxa: 4.78, varAnual: -15.71 },
+      { banco: "Sicredi", modelo: "Cooperativa", indice: null, clientes: 11.14, proc: 0, analisadas: 140, taxa: 0.00, varAnual: null }
+    ];
+
+    const fmtNum = (val, dec = 2) => val === null ? "—" : val.toLocaleString("pt-BR", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    const fmtInt = (val) => val === null ? "—" : val.toLocaleString("pt-BR");
+
+    // Preenche tabela
+    const tbody = document.getElementById("dataTableBody");
+    dadosBancos.forEach(d => {
+      const pillClass = d.modelo === "Tradicional" ? "pill-trad" : d.modelo === "Cooperativa" ? "pill-coop" : "pill-dig";
+      const varClass = d.varAnual === null ? "" : d.varAnual < 0 ? "var-neg" : "var-pos";
+      const varText = d.varAnual === null ? "—" : `${d.varAnual > 0 ? "+" : ""}${fmtNum(d.varAnual)}%`;
+      tbody.innerHTML += `
+        <tr>
+          <td><strong>${d.banco}</strong></td>
+          <td><span class="pill ${pillClass}">${d.modelo}</span></td>
+          <td class="num">${fmtNum(d.indice)}</td>
+          <td class="num">${fmtNum(d.clientes)}</td>
+          <td class="num">${fmtInt(d.proc)}</td>
+          <td class="num">${fmtInt(d.analisadas)}</td>
+          <td class="num">${d.taxa === null ? "—" : fmtNum(d.taxa) + "%"}</td>
+          <td class="num ${varClass}">${varText}</td>
+        </tr>
+      `;
+    });
+
+    // Gráfico 1: Bubble Chart
+    const makeBubble = (modelo, cor) => ({
+      label: modelo,
+      data: dadosBancos
+        .filter(d => d.modelo === modelo && d.clientes !== null && d.taxa !== null && d.indice !== null)
+        .map(d => ({
+          x: d.clientes,
+          y: d.taxa,
+          r: Math.max(8, d.indice * 0.52),
+          banco: d.banco,
+          indice: d.indice,
+          proc: d.proc,
+          analisadas: d.analisadas
+        })),
+      backgroundColor: cor + "aa",
+      borderColor: cor,
+      borderWidth: 2
+    });
+
+    const labelPlugin = {
+      id: "bubbleLabels",
+      afterDatasetsDraw(chart) {
+        const { ctx } = chart;
+        ctx.save();
+        ctx.font = "600 11px Inter, Segoe UI, sans-serif";
+        ctx.fillStyle = "#0f172a";
+        ctx.textAlign = "center";
+        chart.data.datasets.forEach((ds, dsIdx) => {
+          const meta = chart.getDatasetMeta(dsIdx);
+          meta.data.forEach((el, idx) => {
+            const point = ds.data[idx];
+            ctx.fillText(point.banco, el.x, el.y - point.r - 5);
+          });
+        });
+        ctx.restore();
+      }
+    };
+
+    new Chart(document.getElementById("bubbleChart"), {
+      type: "bubble",
+      data: {
+        datasets: [
+          makeBubble("Tradicional", "#2563eb"),
+          makeBubble("Digital / Fintech", "#ea580c"),
+          makeBubble("Cooperativa", "#16a34a")
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        layout: { padding: { top: 24, right: 20 } },
+        plugins: {
+          legend: { position: "top" },
+          tooltip: {
+            callbacks: {
+              label(ctx) {
+                const p = ctx.raw;
+                return [
+                  `${p.banco} (${ctx.dataset.label})`,
+                  `Índice BCB: ${fmtNum(p.indice)}`,
+                  `Clientes: ${fmtNum(p.x)} mi`,
+                  `Taxa de Procedência: ${fmtNum(p.y)}%`,
+                  `Procedentes / Analisadas: ${fmtInt(p.proc)} / ${fmtInt(p.analisadas)}`
+                ];
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            title: { display: true, text: "Base de Clientes — CCS e SCR (Milhões)", font: { weight: "bold" } },
+            min: 0,
+            max: 180
+          },
+          y: {
+            title: { display: true, text: "Taxa de Procedência (%)", font: { weight: "bold" } },
+            min: 0,
+            max: 33
+          }
+        }
+      },
+      plugins: [labelPlugin]
+    });
+
+    // Gráfico 2: Variação Anual (ordenado da maior queda para a maior alta)
+    const dadosVar = dadosBancos
+      .filter(d => d.varAnual !== null)
+      .sort((a, b) => a.varAnual - b.varAnual);
+
+    new Chart(document.getElementById("variationChart"), {
+      type: "bar",
+      data: {
+        labels: dadosVar.map(d => d.banco),
+        datasets: [{
+          label: "Variação % (2025-T3 → 2026-T3)",
+          data: dadosVar.map(d => d.varAnual),
+          backgroundColor: dadosVar.map(d => d.varAnual < 0 ? "rgba(5, 150, 105, 0.85)" : "rgba(220, 38, 38, 0.85)"),
+          borderRadius: 6
+        }]
+      },
+      options: {
+        indexAxis: "y",
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: (ctx) => `${ctx.raw > 0 ? "+" : ""}${fmtNum(ctx.raw)}%`
+            }
+          }
+        },
+        scales: {
+          x: {
+            title: { display: true, text: "Variação Percentual (%) — Negativo = Redução de Reclamações", font: { weight: "bold" } },
+            grid: { color: "#e2e8f0" }
+          }
+        }
+      }
+    });
+  </script>
+</body>
+</html>
