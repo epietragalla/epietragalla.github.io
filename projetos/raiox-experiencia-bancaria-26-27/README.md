@@ -27,24 +27,6 @@
 
 ---
 
-## Estrutura do Repositório
-
-```text
-├── coleta_bcb.py                  # Descoberta do catálogo de dados abertos do BCB (CKAN)
-├── baixar_serie_bcb.py            # Download e consolidação histórica (2024–2026)
-├── analise_completa_bcb.py        # Limpeza, padronização e métricas derivadas (2026-T3)
-├── analise_e_graficos.py          # Geração dos gráficos estáticos em PNG (Matplotlib/Seaborn)
-├── coleta_taxas_juros_bcb.py      # Coleta via API Olinda BCB e cruzamento com o ranking
-├── coleta_reviews_playstore.py    # Coleta e classificação NLP de reviews Android (Google Play)
-├── coleta_reviews_appstore.py     # Coleta e classificação NLP de reviews iOS (Apple App Store)
-├── extrair_resumo_v3.py           # Auditoria temporal e extração de citações representativas
-├── relatorio_bancario_2027.html   # Relatório estratégico interativo (Chart.js)
-├── index.html                     # Cópia para publicação no GitHub Pages (opcional)
-├── requirements.txt               # Dependências Python do projeto
-└── *.csv / *.png                  # Bases consolidadas e gráficos gerados
-
----
-
 ## Como o Repositório Funciona (Arquitetura do Fluxo)
 
 O projeto opera em uma arquitetura modular de **3 estágios**, onde cada script lê ou enriquece o anterior usando o nome padronizado da instituição (`Banco`) como chave única de cruzamento:
@@ -76,8 +58,18 @@ Este repositório foi estruturado para atender **4 perfis diferentes de uso** �
 
 ---
 
-## Customizações Rápidas
+## Estrutura do Repositório
 
-* **Alterar o volume de reviews coletados:** Ajuste a constante `QTD_REVIEWS_POR_BANCO` (Google Play) ou `max_paginas` (App Store, onde cada página retorna até 50 avaliações).
-* **Refinar categorias de UX:** Edite o dicionário `CATEGORIAS_UX` nos coletores das lojas para incluir novos termos específicos do seu produto (ex.: *Pix Automático*, *Open Finance*, *consignado*, *cartão virtual*).
-* **Explorar novas modalidades de crédito:** No coletor de taxas de juros, adicione novas strings em `modalidades_alvo` (como *financiamento imobiliário* ou *aquisição de veículos*) usando os nomes retornados pela própria API Olinda.
+```text
+├── coleta_bcb.py                  # Descoberta do catálogo de dados abertos do BCB (CKAN)
+├── baixar_serie_bcb.py            # Download e consolidação histórica (2024–2026)
+├── analise_completa_bcb.py        # Limpeza, padronização e métricas derivadas (2026-T3)
+├── analise_e_graficos.py          # Geração dos gráficos estáticos em PNG (Matplotlib/Seaborn)
+├── coleta_taxas_juros_bcb.py      # Coleta via API Olinda BCB e cruzamento com o ranking
+├── coleta_reviews_playstore.py    # Coleta e classificação NLP de reviews Android (Google Play)
+├── coleta_reviews_appstore.py     # Coleta e classificação NLP de reviews iOS (Apple App Store)
+├── extrair_resumo_v3.py           # Auditoria temporal e extração de citações representativas
+├── relatorio_bancario_2027.html   # Relatório estratégico interativo (Chart.js)
+├── index.html                     # Cópia para publicação no GitHub Pages (opcional)
+├── requirements.txt               # Dependências Python do projeto
+└── *.csv / *.png                  # Bases consolidadas e gráficos gerados
